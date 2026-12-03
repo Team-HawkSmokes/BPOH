@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+overrides:
+  postcss: ^8.5.23
+  esbuild: ^0.28.1
+  cross-spawn: ^7.1.0
+allowBuilds:
+  esbuild: true
+  # swagger-ui-dist pulls in a telemetry postinstall; never run it.
+  '@scarf/scarf': false
+permissions:
+  dotenv:
+    skills: false
+

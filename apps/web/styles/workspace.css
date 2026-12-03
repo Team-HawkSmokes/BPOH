@@ -1,0 +1,266 @@
+/* Workspace layout: side nav, workspace header, mobile tabs (export class names kept). */
+
+.workspace {
+  min-height: 100vh;
+  background-color: var(--color-canvas);
+  background-image: var(--arowana-scale);
+  background-size: 28px 15px;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+}
+
+/* ---------- Side nav ---------- */
+.side-nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 240px;
+  background: #fff;
+  border-right: 1px solid var(--color-line);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  overflow-y: auto;
+}
+.side-nav > .logo {
+  padding: 0 8px;
+  margin-bottom: 34px;
+}
+.side-nav > small {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--color-muted);
+  padding: 0 12px 9px;
+  text-transform: uppercase;
+}
+.side-nav nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.side-nav nav a,
+.side-bottom > a {
+  border-radius: 8px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.side-nav nav a:hover,
+.side-nav nav a[aria-current='page'],
+.side-bottom > a:hover,
+.side-bottom > a[aria-current='page'] {
+  background: var(--color-sage-pale);
+  color: var(--color-ink);
+}
+.side-nav nav a i {
+  font-style: normal;
+  margin-left: auto;
+  background: var(--color-lime);
+  color: var(--color-ink);
+  border-radius: 10px;
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 700;
+}
+.side-bottom {
+  margin-top: auto;
+  border-top: 1px solid var(--color-line);
+  padding-top: 12px;
+}
+.side-bottom > a svg {
+  width: 19px;
+}
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 9px;
+}
+.user-row > span:not(.avatar) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.user-row b {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-row small {
+  font-size: 9px;
+  color: var(--color-muted);
+  text-transform: capitalize;
+}
+
+/* Admin variant: ink side nav */
+.admin-nav {
+  background-color: var(--color-ink);
+  background-image: var(--lime-scale);
+  background-size: 30px 16px;
+  border: 0;
+}
+.admin-nav .logo {
+  color: #fff;
+}
+.admin-nav .logo b {
+  color: var(--color-control-line);
+}
+.admin-nav .logo-mark {
+  background: var(--color-lime);
+  color: var(--color-ink);
+}
+.admin-nav > small {
+  color: var(--color-sage-cool);
+}
+.admin-nav nav a,
+.admin-nav .side-bottom > a {
+  color: var(--color-sage-cool);
+}
+.admin-nav nav a:hover,
+.admin-nav nav a[aria-current='page'],
+.admin-nav .side-bottom > a:hover,
+.admin-nav .side-bottom > a[aria-current='page'] {
+  background: var(--color-ink-2);
+  color: var(--color-lime);
+}
+.admin-nav .side-bottom {
+  border-color: var(--color-ink-2);
+}
+.admin-nav .user-row b {
+  color: #fff;
+}
+.admin-nav .user-row small {
+  color: var(--color-sage-cool);
+}
+/* Inside the mobile drawer the side nav is static and fills the drawer. */
+.drawer .side-nav {
+  position: static;
+  width: 100%;
+  min-height: 100%;
+}
+
+/* ---------- Main area ---------- */
+.workspace-main {
+  grid-column: 2;
+  padding: 32px 36px 110px;
+  min-width: 0;
+  max-width: 1500px;
+  width: 100%;
+  margin: auto;
+  margin-top: 0;
+}
+.workspace-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.workspace-head > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.workspace-head h1 {
+  font-size: 26px;
+}
+.workspace-head p {
+  font-size: 13px;
+  color: var(--color-muted);
+  margin-top: 5px;
+}
+.workspace-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.workspace-actions > .icon-button {
+  background: #fff;
+  border-color: var(--color-line);
+}
+.workspace-menu-button {
+  display: none;
+}
+
+/* ---------- Mobile tabs ---------- */
+.mobile-tabs {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .workspace > .side-nav {
+    display: none;
+  }
+  .workspace-main {
+    grid-column: 1;
+    padding: 26px 22px 100px;
+  }
+  .workspace-menu-button {
+    display: grid;
+    background: #fff;
+    border-color: var(--color-line);
+  }
+  .mobile-tabs {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 66px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fff;
+    border-top: 1px solid var(--color-line);
+    z-index: 40;
+    justify-content: space-around;
+  }
+  .mobile-tabs a {
+    color: var(--color-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 9px;
+    min-width: 58px;
+    text-decoration: none;
+  }
+  .mobile-tabs a[aria-current='page'] {
+    color: var(--color-green-text);
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 600px) {
+  .workspace-main {
+    padding: 20px 14px 92px;
+  }
+  .workspace-head {
+    margin-bottom: 18px;
+  }
+  .workspace-head h1 {
+    font-size: 21px;
+  }
+  .workspace-head p {
+    font-size: 11px;
+  }
+  .workspace-actions > .btn {
+    padding: 0 11px;
+  }
+}

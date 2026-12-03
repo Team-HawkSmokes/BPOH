@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/coverage
+**/playwright-report
+**/test-results
+.git
+.github
+design-reference
+docs
+supabase/.temp
+**/.env
+**/.env.*
+!**/.env.example
+*.log

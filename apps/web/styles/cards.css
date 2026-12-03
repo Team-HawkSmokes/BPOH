@@ -1,0 +1,608 @@
+/* Cards: job, company, metric, panel, table, kanban, states (export class names kept). */
+
+/* ---------- Company logo ---------- */
+.company-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--color-sage-pale);
+  color: var(--color-ink);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.company-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.company-logo.large {
+  width: 58px;
+  height: 58px;
+}
+.company-logo.xlarge {
+  width: 72px;
+  height: 72px;
+  font-size: 20px;
+}
+.company-logo.small-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+/* ---------- Job card ---------- */
+.job-card {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  transition: 0.2s;
+  box-shadow: var(--emboss-card);
+}
+.job-card:hover {
+  border-color: var(--color-lime);
+  transform: translateY(-2px);
+  box-shadow: var(--emboss-card-hover);
+}
+.job-card-top {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+}
+.job-head {
+  min-width: 0;
+  flex: 1;
+}
+.company-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.job-head h2,
+.job-head h3 {
+  letter-spacing: 0;
+}
+.job-title {
+  display: block;
+  text-align: left;
+  padding: 6px 0;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.job-title:hover {
+  color: var(--color-green-text);
+}
+.save[aria-pressed='true'] {
+  color: var(--color-green-text);
+}
+.badge-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.job-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 18px;
+}
+.job-facts span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.job-facts svg {
+  color: var(--color-sage-cool);
+  flex: 0 0 auto;
+}
+.match-meter {
+  margin-top: 16px;
+}
+.match-meter > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--color-muted);
+  margin-bottom: 6px;
+}
+.match-meter b {
+  color: var(--color-green-text);
+}
+.match-meter > i {
+  display: block;
+  height: 5px;
+  background: var(--color-sage-pale);
+  border-radius: 99px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(18, 35, 39, 0.06);
+}
+.match-meter > i > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-olive), var(--color-lime));
+}
+.job-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-subtle);
+}
+.job-footer .muted {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.response-time {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-muted);
+  font-size: 10px;
+}
+.response-time svg {
+  color: var(--color-green-text);
+}
+.job-footer .response-time + .btn,
+.job-footer .muted + .btn {
+  margin-left: auto;
+}
+.job-footer .response-time + .btn {
+  margin-left: 0;
+}
+
+/* Stacked (listing) variant */
+.job-card.stacked {
+  padding: 18px;
+}
+.job-card.stacked .job-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ---------- Company card ---------- */
+.company-card {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: var(--emboss-card);
+  transition: 0.2s;
+}
+.company-card:hover {
+  border-color: var(--color-lime);
+  box-shadow: var(--emboss-card-hover);
+}
+.company-card > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.company-card h3 {
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.company-card h3 svg {
+  color: var(--color-green-text);
+}
+.company-card p {
+  font-size: 12px;
+  color: var(--color-muted);
+  margin: 5px 0;
+}
+.company-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.company-card > svg {
+  color: var(--color-muted);
+}
+
+/* ---------- Metric cards ---------- */
+.metric-card {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: 18px;
+  min-height: 135px;
+  box-shadow: var(--emboss-card);
+}
+.metric-card small {
+  font-size: 10px;
+  color: var(--color-muted);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.metric-card h2 {
+  font-size: 27px;
+  margin: 11px 0 5px;
+}
+.metric-card p {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.primary-metric {
+  background-color: var(--color-ink);
+  background-image: var(--lime-scale);
+  background-size: 30px 16px;
+  color: #fff;
+  display: flex;
+  border-color: var(--color-ink);
+}
+.primary-metric > div:first-child {
+  flex: 1;
+}
+.primary-metric small,
+.primary-metric p {
+  color: var(--color-sage-pale);
+}
+.primary-metric a,
+.primary-metric button {
+  border: 0;
+  background: transparent;
+  color: var(--color-lime);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 0;
+  min-height: 44px;
+  text-decoration: none;
+}
+.metric-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--color-sage-pale);
+  color: var(--color-green-text);
+  display: grid;
+  place-items: center;
+  float: right;
+}
+.metric-icon svg {
+  width: 18px;
+}
+.metric-icon.danger {
+  background: #f5e5e1;
+  color: var(--color-danger);
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  gap: 14px;
+}
+.dash-grid.even {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* ---------- Panels & tables ---------- */
+.panel {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--emboss-card);
+}
+.panel-head {
+  min-height: 64px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.panel-head h2 {
+  font-size: 16px;
+}
+.panel-head p {
+  font-size: 11px;
+  color: var(--color-muted);
+  margin-top: 3px;
+}
+.table-wrap {
+  overflow: auto;
+  /* Contain absolutely positioned .sr-only content so it cannot widen the page. */
+  position: relative;
+}
+.data-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+}
+.data-table th {
+  text-align: left;
+  color: var(--color-muted);
+  background: var(--color-canvas);
+  padding: 11px 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-subtle);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.data-table td:first-child {
+  color: var(--color-ink);
+}
+.data-table td small {
+  display: block;
+  font-size: 9px;
+  color: var(--color-muted);
+  margin-top: 4px;
+}
+.company-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.company-cell > span {
+  display: flex;
+  flex-direction: column;
+}
+.table-tools {
+  display: flex;
+  gap: 8px;
+}
+.table-tools > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-control-line);
+  border-radius: 7px;
+  padding: 0 9px;
+  box-shadow: var(--emboss-inset);
+}
+.table-tools svg {
+  width: 15px;
+  color: var(--color-sage-cool);
+}
+.table-tools input {
+  border: 0;
+  height: 34px;
+  font-size: 11px;
+  background: transparent;
+}
+
+/* ---------- Kanban ---------- */
+.kanban {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(210px, 1fr));
+  gap: 12px;
+  overflow: auto;
+  padding-bottom: 20px;
+}
+.kanban-column {
+  background: var(--color-subtle);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 320px;
+}
+.kanban-column > header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.kanban-column > header h3 {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.kanban-column > header b {
+  background: #fff;
+  border-radius: 10px;
+  padding: 2px 7px;
+}
+.kanban-column > header .icon-button {
+  margin-left: auto;
+}
+.kanban-column > header svg {
+  width: 15px;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.dot.funnel-1 {
+  background: var(--color-funnel-1);
+}
+.dot.funnel-2 {
+  background: var(--color-funnel-2);
+}
+.dot.funnel-3 {
+  background: var(--color-funnel-3);
+}
+.dot.funnel-4 {
+  background: var(--color-funnel-4);
+}
+.dot.funnel-5 {
+  background: var(--color-funnel-5);
+}
+.kanban-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.candidate-card {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  padding: 13px;
+  margin-top: 9px;
+  box-shadow: var(--emboss-card);
+}
+.candidate-card:hover {
+  box-shadow: var(--emboss-card-hover);
+}
+.candidate-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.candidate-top > div:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.candidate-top b {
+  font-size: 11px;
+}
+.candidate-top span {
+  font-size: 9px;
+  color: var(--color-muted);
+  margin-top: 3px;
+}
+.candidate-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 7px;
+}
+.candidate-scores span {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  font-size: 8px;
+  color: var(--color-muted);
+}
+.candidate-scores span:first-child {
+  border-right: 1px solid var(--color-line);
+}
+.candidate-scores b {
+  font-size: 11px;
+  color: var(--color-green-text);
+}
+.candidate-tags {
+  display: flex;
+  gap: 4px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.candidate-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  border-top: 1px solid var(--color-subtle);
+  padding-top: 8px;
+}
+.candidate-card-foot small {
+  font-size: 8px;
+  color: var(--color-muted);
+}
+
+/* ---------- State cards (loading / empty / error) ---------- */
+.state-card {
+  min-height: 190px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  padding: 20px;
+  background: #fff;
+  box-shadow: var(--emboss-card);
+}
+.state-card.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+}
+.state-card.empty > svg {
+  color: var(--color-sage-cool);
+  margin-bottom: 10px;
+}
+.state-card.empty b {
+  font-size: 13px;
+}
+.state-card.empty p {
+  font-size: 11px;
+  color: var(--color-muted);
+  margin: 6px 0 12px;
+}
+.state-card.error > svg {
+  color: var(--color-danger);
+}
+
+@media (max-width: 900px) {
+  .dash-grid,
+  .dash-grid.even {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dash-grid .primary-metric {
+    grid-column: span 2;
+  }
+  .kanban {
+    grid-template-columns: repeat(5, minmax(230px, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .job-card {
+    padding: 17px;
+  }
+  .job-footer {
+    flex-wrap: wrap;
+  }
+  .job-footer .btn {
+    display: none;
+  }
+  .job-footer .response-time {
+    margin-left: 0;
+  }
+  .job-card.stacked .job-facts {
+    grid-template-columns: 1fr;
+  }
+  .dash-grid,
+  .dash-grid.even {
+    gap: 10px;
+  }
+  .metric-card {
+    padding: 14px;
+    min-height: 120px;
+  }
+  .metric-card h2 {
+    font-size: 23px;
+  }
+  .panel-head {
+    padding: 14px;
+  }
+}

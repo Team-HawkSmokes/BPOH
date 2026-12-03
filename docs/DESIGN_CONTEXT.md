@@ -1,0 +1,28 @@
+CONTEXT UPDATE — A real design export now exists. It overrides every visual instruction in the earlier prompt (the blue/teal palette and Plus Jakarta Sans no longer apply).
+
+ATTACHED: Remote_BPO_Job_Marketplace.zip (Figma Make export: React 19 + Vite + Tailwind v4 + lucide-react; src/App.tsx, src/index.css). Treat it as the pixel-level source of truth for look and feel.
+
+DESIGN TOKENS (from index.css, use as CSS variables / Tailwind theme)
+--lime #A3E635 (hover #8FD51F) | --ink #122327 | --action-ink #152925 | --muted #5A6E66 | --green-text #527B12 / #5C870F | --sage-pale #E4EEE3 | --sage-cool #9BB0B5 | --soft-surface #F1F5F2 | --canvas #F3F7F4 | --line #D9E3DC | --danger #B94343 | surface #FFFFFF | dark-ink secondary #344B46.
+Font: Inter only (Regular + Bold, headings letter-spacing -0.025em). Radius: cards 12px, inputs/buttons 8-10px, hero panel 30px. Header 72px (64px mobile), max content width 1200px with 24px gutters. Subtle "arowana scale" background texture on body/workspace/how-section. Focus ring: 3px lime at 55% opacity. Lucide icons.
+Rules: lime is ONLY a background/accent (never text on white; use #527B12 for green text). Primary button = lime bg + ink text. Active nav = ink bg + lime text. Admin sidebar = ink bg. Badges are sage-pale with ink text. Funnel/status colors in the design are ink/dark-green/sage/lime shades; keep status labels (Applied, Under review, Assessment, Interview, Offer, Hired, Rejected, Withdrawn) distinguishable by text + icon, not color alone.
+
+STEP 0 — PORT, DON'T REDESIGN
+1. Convert the Vite prototype to the Next.js 15 App Router app. Replace the useState page switching with real routes: /, /jobs, /jobs/[slug], /companies/[slug], /candidate/*, /employer/*, /employer/jobs/[id]/applicants, /admin/*, /ui-kit (dev only). Remove the "Prototype views" switcher from production.
+2. Keep the class names and CSS from index.css as the starting point (move into globals.css / CSS modules), then split App.tsx into components: Header, TrustStrip, JobCard, FilterPanel, ApplyModal, SideNav, WorkspaceHeader, MetricCard, Kanban, MobileTabs, Footer, Badge, Logo, etc. Keep markup, spacing, copy and icons identical to the export.
+3. Replace every hard-coded array (jobs, statuses, kanban columns, companies, hero stats like "320+ live roles / 68 verified employers / 4.8") with real data from the API. Hero stats must be computed, not static. "Usually responds in 2 days", "Profile match %", "Reports reviewed within 24h" must be backed by real data or removed.
+4. Fix prototype issues: the Home search-box label nesting is malformed; all buttons must have real handlers; every icon-only button needs aria-label; modals need focus trap + Esc; filters must be URL query params.
+
+STEP 1 — DESIGN THE MISSING SCREENS IN THE SAME STYLE (reuse existing components, no new visual language)
+Register (role cards), Login, Verify email, Forgot/Reset password, MFA; Candidate onboarding wizard (basics+timezone, languages, skills/tools, education+resume upload, remote workspace checklist, weekly availability grid), Profile with completeness ring, Typing test (the dashboard's "Start 2-minute test" card must launch it), Saved jobs + alerts, My applications with status timeline + withdraw; Company profile setup + verification document upload; Post/Edit job multi-step with draft autosave; Applicant detail with resume viewer, typing score, private notes; Messaging; Notification center + preferences; Write review; Report flow (the "Report this job" link and report buttons); Company public page; Admin: moderation, reports inbox, audit log, users; Account settings (password, MFA, data export/delete); 403/404/500 + offline banner. Use the UI-kit loading/empty/error patterns for every list.
+
+STEP 2 — BACKEND, DATABASE, SECURITY, DEVOPS, TESTING
+Follow the master prompt exactly (Supabase Postgres + RLS + Auth + Storage + Realtime, Express API in a Docker container on Render/Railway/Fly, Next.js on Vercel, pg-boss jobs, Zod, Helmet, rate limiting, audit log, CI with Trivy, Playwright E2E), with these design-driven additions:
+- Candidate dashboard: "Best next action" card is computed (typing test missing -> test CTA; profile < 100% -> complete profile; else top match). "Profile strength %" = profile completeness. "Next up" = upcoming interview from applications.
+- Employer dashboard: "High-intent candidates" = applicants with compatibility >= 90% for the employer's active jobs; hiring funnel counts from application_status_history (last 30 days); "Needs attention" = new applicants unreviewed > 48h, expiring jobs, unanswered messages.
+- Admin verification table columns: Company, Submitted, Documents, Risk signals, Reviewer, Action. Risk signals computed from rules (free-email domain, mismatched website domain, duplicate company, prior reports). Approval writes reviewer, timestamp and evidence to the audit log (append-only, no UPDATE/DELETE via RLS).
+- Trust strip promises must be enforced in product: no application fees (block fee/payment keywords in job text, flag for moderation), reports triaged with a 24h SLA indicator in the admin Reports view.
+- Compatibility score (language 40% + skills/tools 35% + timezone overlap 25%) computed server-side; show the "matches 8 of 9 requirements" breakdown on job detail.
+
+DEFINITION OF DONE
+Every view in the export renders identically (side-by-side at 375 / 768 / 1440), is wired to real data, and all new screens match the design language. Provide a /docs/DESIGN-DIFF.md listing any deviation from the export and why.

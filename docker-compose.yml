@@ -1,0 +1,85 @@
+# RemoteBPO Hub local/production-like stack (BUILD_SPEC Phase 12).
+#
+# Supabase (Postgres, Auth, Storage, Mailpit) runs on the host via `pnpm db:start`; the containers
+# reach it through host.docker.internal. Copy apps/api/.env.example -> apps/api/.env and
+# apps/web/.env.example -> apps/web/.env.local first, or override the values below.
+#
+#   docker compose up --build
+#   web  http://localhost:3000
+#   api  http://localhost:4000/health  (docs at /api/v1/docs)
+#
+name: remotebpo
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: 4000
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  API_URL: http://localhost:4000
+  WEB_URL: http://localhost:3000
+  CORS_ORIGIN: http://localhost:3000
+  DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@host.docker.internal:54322/postgres}
+  SUPABASE_URL: ${SUPABASE_URL:-http://host.docker.internal:54321}
+  COOKIE_SECRET: ${COOKIE_SECRET:-local-only-cookie-secret-change-me-32-chars}
+  EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
+  EMAIL_FROM: "${EMAIL_FROM:-RemoteBPO Hub <no-reply@remotebpo.test>}"
+  SMTP_HOST: ${SMTP_HOST:-host.docker.internal}
+  SMTP_PORT: ${SMTP_PORT:-54325}
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: remotebpo-api:local
+    env_file:
+      - path: apps/api/.env
+        required: false
+    environment: *api-env
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      - '4000:4000'
+    restart: unless-stopped
+
+  worker:
+    image: remotebpo-api:local
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['node', 'dist/worker.js']
+    env_file:
+      - path: apps/api/.env
+        required: false
+    environment:
+      <<: *api-env
+      PORT: 4001
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    healthcheck:
+      disable: true
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: remotebpo-web:local
+    env_file:
+      - path: apps/web/.env.local
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      API_URL: http://api:4000
+      WEB_URL: http://localhost:3000
+      COOKIE_SECRET: ${COOKIE_SECRET:-local-only-cookie-secret-change-me-32-chars}
+    ports:
+      - '3000:3000'
+    depends_on:
+      - api
+    restart: unless-stopped

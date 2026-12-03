@@ -1,0 +1,24 @@
+import type { Metadata } from 'next'
+import { AuthShell } from '@/components/auth/AuthShell'
+import { RegisterForm } from './RegisterForm'
+
+export const metadata: Metadata = { title: 'Create an account' }
+
+export default function RegisterPage() {
+  return (
+    <AuthShell
+      title="Create your account"
+      subtitle="One account for applying to verified roles or hiring verified talent."
+      asideTitle="Trust is the feature."
+      asideCopy="Every company is checked by a human before a role goes live. Every candidate sees who is hiring and how they respond."
+      points={['Free for candidates, always', 'Report a listing in one click']}
+      footer={
+        <>
+          Already have an account? <a href="/login">Sign in</a>
+        </>
+      }
+    >
+      <RegisterForm />
+    </AuthShell>
+  )
+}

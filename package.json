@@ -1,0 +1,42 @@
+{
+  "name": "remotebpo-hub",
+  "private": true,
+  "version": "0.1.0",
+  "description": "RemoteBPO Hub: trust-first marketplace for remote BPO roles",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter \"./apps/*\" run dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install --with-deps chromium",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "node supabase/guard-local.mjs && supabase db reset && node supabase/seed-files.mjs",
+    "db:seed-files": "node supabase/seed-files.mjs",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types typescript --local --schema public > packages/shared/src/database.types.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.0.0",
+    "axe-core": "4.14.1",
+    "eslint": "^9.39.5",
+    "globals": "^16.0.0",
+    "supabase": "3.3.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": "^8.5.23"
+    }
+  }
+}

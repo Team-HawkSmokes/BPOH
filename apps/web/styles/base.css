@@ -1,0 +1,119 @@
+/* Base element styles and shared utilities (export: @layer base + arowana texture). */
+@layer base {
+  :root {
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    font-family: var(--font-sans);
+  }
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    background-image: var(--arowana-scale);
+    background-size: 28px 15px;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-offset: 3px;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: var(--focus-ring);
+  }
+  button {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  transform: translateY(-150%);
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: #fff;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Visibility utilities: !important so they beat component display rules regardless of file order. */
+.mobile-only {
+  display: none !important;
+}
+
+/*
+ * 44px minimum touch target for controls that are visually smaller (BUILD_SPEC §4).
+ * The hit area grows with an invisible pseudo-element, so the export's visuals are unchanged.
+ */
+.btn.small,
+.pagination a,
+.pagination button,
+.toggle,
+.icon-button.compact {
+  position: relative;
+}
+.btn.small::after,
+.pagination a::after,
+.pagination button::after,
+.toggle::after,
+.icon-button.compact::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+@media (max-width: 900px) {
+  .desktop-only {
+    display: none !important;
+  }
+  .mobile-only {
+    display: grid !important;
+  }
+}
