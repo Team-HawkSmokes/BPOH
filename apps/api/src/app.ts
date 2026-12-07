@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { isIP } from 'node:net'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
-import express, { Router, type Express } from 'express'
+import express, { Router, type Express, type Request } from 'express'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
 import { healthResponseSchema, notReadyResponseSchema, readyResponseSchema } from '@remotebpo/shared'
@@ -131,10 +131,13 @@ export function createApp(config: Config, logger: Logger, options: CreateAppOpti
   v1.use(csrfRouter(registry, { secret: config.cookieSecret }))
   // Every state-changing request below this line that is authenticated by cookie needs a CSRF token.
   v1.use(csrfProtection(config.cookieSecret))
-  // Credential endpoints are limited per client IP. GET /auth/me only reads the caller's own session
-  // (the web server calls it on every page render), so it is exempt; it is still authenticated.
+  // Credential endpoints are limited per client IP. Routes that only act on the caller's existing
+  // session are exempt (they still require it): GET /auth/me runs on every page render, and signing
+  // out must work even when others behind the same address have used up the sign-in budget.
   const authLimiter = createRateLimiter({ ...rateLimitPresets.auth, limit: options.authRateLimit ?? rateLimitPresets.auth.limit })
-  v1.use('/auth', (req, res, next) => (req.method === 'GET' && req.path === '/me' ? next() : authLimiter(req, res, next)))
+  const sessionOnly = (req: Request) =>
+    (req.method === 'GET' && req.path === '/me') || (req.method === 'POST' && (req.path === '/logout' || req.path === '/logout-all'))
+  v1.use('/auth', (req, res, next) => (sessionOnly(req) ? next() : authLimiter(req, res, next)))
   v1.use('/auth', authRouter(registry, auth, options.authRoutes, { cookieSecret: config.cookieSecret, webUrl: config.webUrl }))
 
   if (options.features) {
