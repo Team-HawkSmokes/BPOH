@@ -64,6 +64,15 @@ const TARGETS: Array<[string, string, string, keyof typeof SEED_ACCOUNTS | null]
   ['admin users search', '/admin/users', 'q', 'admin'],
   ['admin audit actor filter', '/admin/audit-log', 'actor', 'admin'],
   ['admin audit action filter', '/admin/audit-log', 'action', 'admin'],
+  // Status filters are free text compared with enum columns: unknown values match nothing.
+  ['candidate applications status filter', '/applications', 'status', 'candidate'],
+  ['employer jobs status filter', '/employer/jobs', 'status', 'employer'],
+  ['employer applicants status filter', '/employer/applicants', 'status', 'employer'],
+  ['admin verifications status filter', '/admin/verifications', 'status', 'admin'],
+  ['admin jobs status filter', '/admin/jobs', 'status', 'admin'],
+  ['admin reviews status filter', '/admin/reviews', 'status', 'admin'],
+  ['admin reports status filter', '/admin/reports', 'status', 'admin'],
+  ['admin users status filter', '/admin/users', 'status', 'admin'],
 ]
 
 describe.each(TARGETS)('%s', (_name, path, param, role) => {

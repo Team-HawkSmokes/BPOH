@@ -58,7 +58,8 @@ export function buildIntegrationApp(
 ): { app: Express; config: Config } {
   const config = loadConfig({
     NODE_ENV: 'test',
-    LOG_LEVEL: 'silent',
+    // IT_LOG_LEVEL=error shows server errors (with their Postgres message) while debugging a failure.
+    LOG_LEVEL: process.env.IT_LOG_LEVEL ?? 'silent',
     DATABASE_URL: stack.dbUrl,
     SUPABASE_URL: stack.apiUrl,
     SUPABASE_ANON_KEY: stack.anonKey,

@@ -74,8 +74,9 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     if (query.timezone) where.push(`j.timezone = ${add(query.timezone)}`)
     if (query.shift) {
       const placement = PLACEMENTS[query.shift]!
-      const start = add(placement.start)
-      const end = add(placement.end)
+      // Typed placeholders: untyped parameters compared with each other would be resolved as text.
+      const start = `${add(placement.start)}::int`
+      const end = `${add(placement.end)}::int`
       // A shift belongs to a placement when its start hour falls in the placement window.
       where.push(
         `j.shift_start is not null and (
@@ -381,15 +382,20 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
           [company.id],
         ),
         deps.pool.query<{ rating: string; count: string; distribution: Record<string, number> }>(
-          `select coalesce(round(avg((payment_reliability + training + management) / 3.0), 2), 0)::text as rating,
-                  count(*)::text as count,
-                  coalesce(jsonb_object_agg(bucket, n), '{}') as distribution
-           from (
-             select width_bucket((payment_reliability + training + management) / 3.0, 0.5, 5.5, 5) as b,
-                    round((payment_reliability + training + management) / 3.0)::text as bucket, count(*)::int as n
+          // One score per published review (the mean of its three ratings), then the overall mean,
+          // the review count and a 1-5 star distribution of the rounded scores.
+          `with scored as (
+             select (payment_reliability + training + management) / 3.0 as score
              from public.reviews where company_id = $1 and status = 'published'
-             group by 1,2
-           ) d`,
+           )
+           select coalesce(round(avg(score), 2), 0)::text as rating,
+                  count(*)::text as count,
+                  coalesce(
+                    (select jsonb_object_agg(bucket, n)
+                     from (select round(score)::int::text as bucket, count(*)::int as n from scored group by 1) d),
+                    '{}'::jsonb
+                  ) as distribution
+           from scored`,
           [company.id],
         ),
       ])
