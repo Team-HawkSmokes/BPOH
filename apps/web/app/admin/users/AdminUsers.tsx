@@ -11,7 +11,8 @@ import { Modal } from '@/components/ui/Modal'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { Tabs } from '@/components/ui/Tabs'
-import { useApi, formatDate } from '@/lib/use-api'
+import { useApi } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 
 type User = {
   id: string

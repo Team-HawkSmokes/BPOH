@@ -7,7 +7,8 @@ import { DataTable } from '@/components/ui/DataTable'
 import { Field } from '@/components/ui/Field'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SkeletonCard } from '@/components/ui/Skeleton'
-import { useApi, formatDate } from '@/lib/use-api'
+import { useApi } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 
 type Entry = {
   id: string

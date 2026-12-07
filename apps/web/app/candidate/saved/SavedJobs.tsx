@@ -12,7 +12,8 @@ import { JobCard } from '@/components/ui/JobCard'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { toJobCard } from '@/lib/job-view'
-import { useApi, formatDate } from '@/lib/use-api'
+import { useApi } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 
 type SavedSearch = {
   id: string

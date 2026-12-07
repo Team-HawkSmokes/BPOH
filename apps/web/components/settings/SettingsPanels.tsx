@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/Button'
 import { Checkbox, Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Tabs'
-import { useApi, formatDate } from '@/lib/use-api'
+import { useApi } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 
 type Preference = { eventType: NotificationEvent; inApp: boolean; email: boolean }
 type DataRequest = {
