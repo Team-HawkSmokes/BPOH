@@ -44,6 +44,23 @@ describe('auth rate limiter (10/min/IP)', () => {
   })
 })
 
+describe('session introspection', () => {
+  it('does not count GET /auth/me (called on every page render) and still limits credential endpoints', async () => {
+    const app = buildApp()
+    const ip = '203.0.113.40'
+    for (let i = 0; i < 15; i++) {
+      expect((await request(app).get('/api/v1/auth/me').set('X-Forwarded-For', ip)).status, `me ${i}`).toBe(401)
+    }
+    for (let i = 0; i < 10; i++) {
+      expect((await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})).status).toBe(400)
+    }
+    expect((await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})).status).toBe(429)
+    // Other methods and paths under /auth/me stay limited.
+    expect((await request(app).post('/api/v1/auth/me').set('X-Forwarded-For', ip)).status).toBe(429)
+    expect((await request(app).get('/api/v1/auth/me').set('X-Forwarded-For', ip)).status).toBe(401)
+  })
+})
+
 describe('user-keyed limiters', () => {
   function appWith(limit: number) {
     const app = express()
