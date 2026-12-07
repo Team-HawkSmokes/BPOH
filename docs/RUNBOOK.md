@@ -146,7 +146,7 @@ pnpm e2e:install   # once per machine
 pnpm e2e
 ```
 
-It covers public search/detail/JSON-LD, a candidate apply, the employer view of that applicant, role dashboards, and axe scans on core public pages at 375 and 1440. CI runs the same suite in the `e2e` job and uploads the report on failure. Set `E2E_BASE_URL` to run against a deployed staging environment instead of local servers.
+It covers public search/detail/JSON-LD, titles, a candidate apply, the employer view of that applicant, session state on public pages (header, job match, silent refresh), role dashboards, and axe scans on core public pages at 375 and 1440. Each test runs in desktop Chromium and mobile WebKit; `pnpm e2e:install` installs both. Playwright starts the built API (`node dist/server.js`) and the Next.js standalone server through `apps/web/scripts/start-standalone.mjs`, which copies `.next/static` and `public/` next to `server.js`, loads `apps/web/.env.local` if present and listens on `localhost:3000` (`WEB_HOST`/`PORT` override). `next start` is not used because it does not support `output: 'standalone'`. On Windows the script also repairs package links that Next.js writes as file symlinks in the standalone folder. CI runs the same suite in the `e2e` job and uploads the report on failure. Set `E2E_BASE_URL` to run against a deployed staging environment instead of local servers.
 
 ## 11. Rollback
 

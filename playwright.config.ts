@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test'
  *
  *   pnpm db:start && pnpm db:reset
  *   pnpm build
- *   pnpm e2e:install     # once per machine
+ *   pnpm e2e:install     # once per machine: Chromium (desktop) and WebKit (mobile)
  *   pnpm e2e
  *
  * Set E2E_BASE_URL to use an already-running deployment instead of starting local servers.
@@ -40,6 +40,7 @@ export default defineConfig({
           timeout: 90_000,
         },
         {
+          // The standalone server, as deployed (apps/web/scripts/start-standalone.mjs).
           command: 'pnpm --filter @remotebpo/web start',
           url: 'http://localhost:3000',
           reuseExistingServer: !process.env.CI,
