@@ -5,6 +5,7 @@
 import { execSync } from 'node:child_process'
 import { createHmac, randomInt, randomUUID } from 'node:crypto'
 import pg from 'pg'
+import request from 'supertest'
 import type { Express } from 'express'
 import { createApp, type CreateAppOptions } from '../../app'
 import { createAccounts } from '../../auth/accounts'
@@ -16,6 +17,7 @@ import { createTokenVerifier, remoteKeySet } from '../../auth/tokens'
 import { loadConfig, type Config } from '../../config'
 import { createMailer } from '../../email/mailer'
 import { createLogger } from '../../logger'
+import { createStorage } from '../../storage'
 
 export const SEED_PASSWORD = 'RemoteBpo!2026'
 
@@ -48,7 +50,11 @@ const adminHeaders = {
 
 /** Builds the API wired to the real local stack: GoTrue, Postgres and Mailpit (SMTP 54325). */
 export function buildIntegrationApp(
-  opts: Pick<CreateAppOptions, 'extend' | 'authRateLimit'> & { sleep?: (ms: number) => Promise<void> } = {},
+  opts: Pick<CreateAppOptions, 'extend' | 'authRateLimit'> & {
+    sleep?: (ms: number) => Promise<void>
+    /** Mount the product routers (public, candidate, employer, ...) exactly as `server.ts` does. */
+    features?: boolean
+  } = {},
 ): { app: Express; config: Config } {
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -64,7 +70,9 @@ export function buildIntegrationApp(
     SMTP_PORT: '54325',
   })
   const logger = createLogger(config)
+  const mailer = createMailer(config.email, logger)
   const app = createApp(config, logger, {
+    ...(opts.features ? { features: { pool, config, storage: createStorage(config), mailer, logger } } : {}),
     checkReady: async () => {
       await pool.query('select 1')
     },
@@ -75,13 +83,32 @@ export function buildIntegrationApp(
       accounts: createAccounts(pool),
       attempts: createLoginAttemptStore(pool),
       emailTokens: createEmailTokenStore(pool),
-      mailer: createMailer(config.email, logger),
+      mailer,
       ...(opts.sleep ? { sleep: opts.sleep } : {}),
     },
     ...(opts.extend ? { extend: opts.extend } : {}),
     ...(opts.authRateLimit ? { authRateLimit: opts.authRateLimit } : {}),
   })
   return { app, config }
+}
+
+/** Seeded local accounts (supabase/seed.sql). */
+export const SEED_ACCOUNTS = {
+  admin: 'admin@remotebpo.test',
+  employer: 'employer.cloudstaff@remotebpo.test',
+  candidate: 'candidate01@remotebpo.test',
+} as const
+
+/** Signs a seeded account in through the API and returns its access token. */
+export async function signInSeeded(app: Express, email: string): Promise<string> {
+  const res = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-Forwarded-For', randomIp())
+    .send({ email, password: SEED_PASSWORD })
+  if (res.status !== 200) throw new Error(`seeded sign-in failed with ${res.status}`)
+  const token = (res.body as { session?: { accessToken?: string } }).session?.accessToken
+  if (!token) throw new Error('seeded sign-in returned no session')
+  return token
 }
 
 /** A fresh, unique @remotebpo.test address (cleaned up by `deleteTestUsers`). */

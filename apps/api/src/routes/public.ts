@@ -42,15 +42,21 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     `c.verification_status = 'verified'`,
   ]
 
+  /**
+   * Builds the WHERE clauses for a job search. Every request value goes into `params` and is
+   * referenced by a `$n` placeholder; nothing from the request is ever spliced into the SQL text.
+   * Returns the placeholder of the search text so ORDER BY can rank by the same parameter.
+   */
   function filterClauses(query: Partial<JobListQuery>, params: unknown[]) {
     const where: string[] = []
     const add = (value: unknown) => {
       params.push(value)
       return `$${params.length}`
     }
+    let searchParam: string | undefined
     if (query.q) {
-      const p = add(query.q)
-      where.push(`j.search @@ websearch_to_tsquery('english', ${p})`)
+      searchParam = add(query.q)
+      where.push(`j.search @@ websearch_to_tsquery('english', ${searchParam})`)
     }
     if (query.process?.length) where.push(`j.process_type = any(${add(query.process)}::public.process_type[])`)
     if (query.mode?.length) where.push(`j.work_mode = any(${add(query.mode)}::public.work_mode[])`)
@@ -85,15 +91,15 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     if (query.updatedWithin !== undefined) {
       where.push(`j.updated_at > now() - (${add(query.updatedWithin)} || ' days')::interval`)
     }
-    return where
+    return { where, searchParam }
   }
 
-  function orderBy(query: Partial<JobListQuery>) {
+  function orderBy(query: Partial<JobListQuery>, searchParam: string | undefined) {
     if (query.sort === 'newest') return 'j.published_at desc nulls last, j.created_at desc'
     if (query.sort === 'salary') return 'greatest(coalesce(j.salary_max, 0), coalesce(j.salary_min, 0)) desc nulls last, j.published_at desc'
     if (query.sort === 'timezone') return 'j.timezone asc nulls last, j.published_at desc'
-    if (query.q) {
-      return `ts_rank(j.search, websearch_to_tsquery('english', ${JSON.stringify(query.q)})) desc, j.published_at desc`
+    if (searchParam) {
+      return `ts_rank(j.search, websearch_to_tsquery('english', ${searchParam})) desc, j.published_at desc`
     }
     return 'j.published_at desc nulls last, j.created_at desc'
   }
@@ -184,15 +190,16 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     async (req, res) => {
       const query = validated(req, 'query', jobListQuerySchema)
       const params: unknown[] = []
-      const where = [...publicJobWhere, ...filterClauses(query, params)]
-      const whereSql = where.join(' and ')
-      const { limit, offset } = { limit: query.pageSize, offset: (query.page - 1) * query.pageSize }
+      const filters = filterClauses(query, params)
+      const whereSql = [...publicJobWhere, ...filters.where].join(' and ')
+      const pageParams = [...params, query.pageSize, (query.page - 1) * query.pageSize]
 
       const [jobs, count, facets, languageRows, toolRows] = await Promise.all([
         deps.pool.query<JobRow>(
           `select ${JOB_COLUMNS} from public.jobs j join public.companies c on c.id = j.company_id
-           where ${whereSql} order by ${orderBy(query)} limit ${limit} offset ${offset}`,
-          params,
+           where ${whereSql} order by ${orderBy(query, filters.searchParam)}
+           limit $${params.length + 1} offset $${params.length + 2}`,
+          pageParams,
         ),
         deps.pool.query<{ count: string }>(
           `select count(*) from public.jobs j join public.companies c on c.id = j.company_id where ${whereSql}`,

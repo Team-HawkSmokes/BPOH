@@ -407,7 +407,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
         [...params, query.pageSize, (query.page - 1) * query.pageSize],
       )
       const { rows: count } = await deps.pool.query<{ count: string }>(
-        `select count(*) from public.jobs j where ${where.join(' and ').replace(/\$(\d+)/g, (m) => m)}`,
+        `select count(*) from public.jobs j where ${where.join(' and ')}`,
         params,
       )
       res.json({ jobs: rows.map(rowToJob), total: Number(count[0]?.count ?? 0) })
