@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isIP } from 'node:net'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express, { Router, type Express } from 'express'
@@ -53,6 +54,14 @@ export function createApp(config: Config, logger: Logger, options: CreateAppOpti
   app.disable('x-powered-by')
   // One proxy hop (the platform load balancer) so req.ip, and the per-IP rate limits, see the client.
   app.set('trust proxy', 1)
+  // req.ip comes from X-Forwarded-For verbatim, and it is stored in `inet` columns (lockout, audit).
+  // A header that is not a list of IP addresses is ignored so req.ip falls back to the socket peer.
+  app.use((req, _res, next) => {
+    const forwarded = req.headers['x-forwarded-for']
+    const hops = (Array.isArray(forwarded) ? forwarded.join(',') : (forwarded ?? '')).split(',').map((h) => h.trim())
+    if (forwarded !== undefined && hops.some((hop) => isIP(hop) === 0)) delete req.headers['x-forwarded-for']
+    next()
+  })
 
   app.use(helmet())
   // Logger first so every later middleware (including CORS rejections) has req.log and a request id.
