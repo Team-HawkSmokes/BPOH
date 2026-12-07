@@ -39,6 +39,8 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ path: st
 
 async function proxy(req: NextRequest, params: { path: string[] }) {
   const path = params.path.join('/')
+  // Signing out clears the session cookies whatever the API answers (204, or 401 for a dead session).
+  const signingOut = path === 'auth/logout' || path === 'auth/logout-all'
   const url = new URL(`${API_URL}/api/v1/${path}`)
   req.nextUrl.searchParams.forEach((value, key) => url.searchParams.set(key, value))
 
@@ -86,6 +88,7 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
 
   if (upstream.status === 204) {
     const res = new NextResponse(null, { status: 204, headers: responseHeaders })
+    if (signingOut) clearSessionCookies(res.cookies, secure)
     return res
   }
 
@@ -129,9 +132,7 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
   if (payload.session !== undefined) {
     delete payload.session
   }
-  if (path === 'auth/logout' || path === 'auth/logout-all' || upstream.status === 401) {
-    if (path.startsWith('auth/logout')) clearSessionCookies(res.cookies, secure)
-  }
+  if (signingOut) clearSessionCookies(res.cookies, secure)
 
   if (typeof data !== 'string' && payload.session === undefined) {
     const encoded = JSON.stringify(payload)
