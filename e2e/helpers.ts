@@ -19,5 +19,5 @@ export async function signIn(page: Page, email: string, password = SEED_PASSWORD
 export async function signInAs(page: Page, role: keyof typeof SEED_USERS) {
   await signIn(page, SEED_USERS[role])
   const home = { candidate: '/candidate/dashboard', employer: '/employer/dashboard', admin: '/admin/overview' } as const
-  await expect(page).toHaveURL(new RegExp(home[role].replace('/', '\\/')))
+  await expect(page).toHaveURL(new RegExp(`${home[role]}(\\?|$)`))
 }
