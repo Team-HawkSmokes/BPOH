@@ -88,6 +88,17 @@ export function createAuthMiddleware(deps: AuthDeps) {
     next()
   }
 
+  /**
+   * Blocks suspended accounts only. Used by the few routes an account pending deletion still needs
+   * during its grace period: who am I, my data requests, and cancelling the deletion.
+   */
+  const requireNotSuspended: RequestHandler = (req, _res, next) => {
+    if (requireContext(req.auth).status === 'suspended') {
+      return next(new AppError(403, 'account_suspended', 'This account is suspended.'))
+    }
+    next()
+  }
+
   /** Users with a verified TOTP factor must have completed the MFA challenge in this session. */
   const requireMfa: RequestHandler = (req, _res, next) => {
     const auth = requireContext(req.auth)
@@ -155,5 +166,18 @@ export function createAuthMiddleware(deps: AuthDeps) {
     return first ? [...chain, requireRole(first, ...rest)] : chain
   }
 
-  return { requireAuth, requireActive, requireMfa, requireVerifiedEmail, requireRole, optionalAuth, protect }
+  /** `protect()` for routes that stay open to an account pending deletion (grace period). */
+  const protectDuringDeletionGrace = (): RequestHandler[] => [requireAuth, requireNotSuspended, requireMfa]
+
+  return {
+    requireAuth,
+    requireActive,
+    requireNotSuspended,
+    requireMfa,
+    requireVerifiedEmail,
+    requireRole,
+    optionalAuth,
+    protect,
+    protectDuringDeletionGrace,
+  }
 }

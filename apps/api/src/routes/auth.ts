@@ -68,7 +68,11 @@ function toMe(account: Account, level: 'aal1' | 'aal2'): MeResponse {
     fullName: account.fullName,
     emailVerified: account.emailVerified,
     mfa: { enrolled: account.mfaEnrolled, level },
-    homePath: homePathForRole(account.role),
+    // During the deletion grace period the only useful page is settings, where it can be cancelled.
+    homePath:
+      account.status === 'pending_deletion' && account.role !== 'admin'
+        ? `/${account.role}/settings`
+        : homePathForRole(account.role),
   }
 }
 
@@ -119,7 +123,9 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
   async function sessionFor(session: GoTrueSession) {
     const account = await deps.accounts.findById(session.user.id)
     if (!account) throw new AppError(401, 'invalid_token', 'Your session is invalid or has expired. Please sign in again.')
-    if (account.status !== 'active') {
+    // Suspended accounts never get a session. Accounts pending deletion do, so the owner can sign in
+    // and cancel during the grace period; every other protected route still answers account_inactive.
+    if (account.status === 'suspended') {
       await deps.gotrue.logout(session.accessToken, 'local').catch(() => {})
       throw inactiveError(account.status)
     }
@@ -332,7 +338,8 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
       responses: { 200: { description: 'The current user and role-based home path', schema: meResponseSchema } },
     },
     auth.requireAuth,
-    auth.requireActive,
+    // An account pending deletion may still see itself, so the web app can offer the cancellation.
+    auth.requireNotSuspended,
     async (req, res) => {
       const account = await deps.accounts.findById(req.auth!.userId)
       if (!account) throw new AppError(401, 'invalid_token', 'Your session is invalid or has expired. Please sign in again.')

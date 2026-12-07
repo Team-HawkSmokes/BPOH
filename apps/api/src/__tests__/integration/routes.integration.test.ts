@@ -453,6 +453,13 @@ const CASES: Case[] = [
     op: 'PATCH /api/v1/employer/applicants/{id}/status',
     as: 'employer',
     path: (c) => `/api/v1/employer/applicants/${c.newApp}/status`,
+    body: { status: 'assessment' },
+    status: 200,
+  },
+  {
+    op: 'PATCH /api/v1/employer/applicants/{id}/status',
+    as: 'employer',
+    path: (c) => `/api/v1/employer/applicants/${c.newApp}/status`,
     body: { status: 'interview' },
     status: 200,
   },
@@ -641,7 +648,35 @@ const CASES: Case[] = [
   { op: 'POST /api/v1/me/export', as: 'fresh', path: '/api/v1/me/export', body: {}, status: 202 },
   { op: 'GET /api/v1/me/requests', as: 'fresh', path: '/api/v1/me/requests', status: 200 },
   { op: 'POST /api/v1/me/delete', as: 'fresh', path: '/api/v1/me/delete', body: { confirm: 'DELETE MY ACCOUNT' }, status: 202 },
+  {
+    op: 'GET /api/v1/auth/me',
+    as: 'fresh',
+    path: '/api/v1/auth/me',
+    // Requesting deletion ends every session; the owner can sign in again during the grace period.
+    before: async (c) => void (tokens.fresh = await signIn(c.freshEmail!, c.freshPassword!)),
+    status: 200,
+    after: (b) => {
+      expect(b.status).toBe('pending_deletion')
+      expect(b.homePath).toBe('/candidate/settings')
+    },
+  },
+  { op: 'GET /api/v1/notifications', as: 'fresh', path: '/api/v1/notifications', status: 403 },
+  {
+    op: 'GET /api/v1/me/requests',
+    as: 'fresh',
+    path: '/api/v1/me/requests',
+    status: 200,
+    after: (b) => expect(b.requests.some((r: { type: string; status: string }) => r.type === 'delete' && r.status === 'pending')).toBe(true),
+  },
   { op: 'POST /api/v1/me/delete/cancel', as: 'fresh', path: '/api/v1/me/delete/cancel', body: {}, status: 200 },
+  {
+    op: 'GET /api/v1/me/requests',
+    as: 'fresh',
+    path: '/api/v1/me/requests',
+    status: 200,
+    after: (b) => expect(b.requests.some((r: { type: string; status: string }) => r.type === 'delete' && r.status === 'cancelled')).toBe(true),
+  },
+  { op: 'GET /api/v1/notifications', as: 'fresh', path: '/api/v1/notifications', status: 200 },
 
   // Withdraw and sign out last --------------------------------------------------------------
   {
