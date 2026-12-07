@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test'
+import { openMobileMenu } from './helpers'
 
 test.describe('Public marketplace', () => {
   test('home renders live sections and the primary navigation', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveTitle(/RemoteBPO Hub/i)
-    await expect(page.getByRole('link', { name: 'Find jobs' }).first()).toBeVisible()
-    await expect(page.getByRole('link', { name: 'For employers' }).first()).toBeVisible()
+    // On small screens the primary navigation sits behind the menu button.
+    await openMobileMenu(page)
+    const nav = page.getByRole('navigation', { name: 'Main navigation' })
+    await expect(nav.getByRole('link', { name: 'Find jobs' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'For employers' })).toBeVisible()
     // The home page is database-driven; a seeded stack shows at least one job card.
     await expect(page.locator('a[href^="/jobs/"]').first()).toBeVisible()
   })
