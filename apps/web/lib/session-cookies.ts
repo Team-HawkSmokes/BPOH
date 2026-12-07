@@ -55,3 +55,29 @@ export async function refreshSession(
   const body = (await res.json().catch(() => null)) as { session?: ApiSession } | null
   return body?.session?.accessToken && body.session.refreshToken ? body.session : null
 }
+
+/**
+ * How long a refresh result is shared with other requests that still carry the old refresh token.
+ * One page load sends several requests at once (the document, prefetches, API calls), all with the
+ * expired access cookie; without sharing, each would rotate the refresh token separately.
+ */
+export const REFRESH_SHARE_MS = 30_000
+
+const inFlight = new Map<string, { result: Promise<ApiSession | null>; expires: number }>()
+
+/** refreshSession, shared between concurrent requests (in this server process) for the same token. */
+export function refreshSessionShared(
+  apiUrl: string,
+  refreshToken: string,
+  headers: Record<string, string>,
+  now = Date.now(),
+): Promise<ApiSession | null> {
+  for (const [token, entry] of inFlight) if (entry.expires <= now) inFlight.delete(token)
+  const existing = inFlight.get(refreshToken)
+  if (existing) return existing.result
+  const result = refreshSession(apiUrl, refreshToken, headers)
+  inFlight.set(refreshToken, { result, expires: now + REFRESH_SHARE_MS })
+  // An unreachable API is not a result: let the next request try again.
+  result.catch(() => inFlight.delete(refreshToken))
+  return result
+}

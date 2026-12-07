@@ -4,7 +4,7 @@ import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
   clearSessionCookies,
-  refreshSession,
+  refreshSessionShared,
   writeSessionCookies,
   type ApiSession,
 } from '@/lib/session-cookies'
@@ -33,7 +33,7 @@ export async function middleware(request: NextRequest) {
   let signedOut = false
   if (!access && refresh) {
     try {
-      refreshed = await refreshSession(API_URL, refresh, forwardedHeaders(request.headers, request.url))
+      refreshed = await refreshSessionShared(API_URL, refresh, forwardedHeaders(request.headers, request.url))
       signedOut = refreshed === null
     } catch {
       // The API is unreachable: keep the cookies and let the page render its own error state.

@@ -2,7 +2,7 @@
 import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { middleware } from '../middleware'
-import { clientIp, forwardedHeaders, isHttps } from '../lib/forwarding'
+import { clientIp, forwardedHeaders, isHttps, trustProxyHeaders } from '../lib/forwarding'
 
 const session = { accessToken: 'new-access', refreshToken: 'new-refresh', expiresAt: Math.floor(Date.now() / 1000) + 3600 }
 
@@ -24,10 +24,14 @@ function forwardedCookie(res: Response) {
   return res.headers.get('x-middleware-request-cookie') ?? ''
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
 
 describe('middleware session refresh', () => {
   it('exchanges the refresh cookie when the access cookie has expired and passes the new token on', async () => {
+    vi.stubEnv('TRUST_PROXY_HEADERS', 'true')
     const fetchMock = stubApi(200, { session })
     const res = await middleware(requestTo('/jobs', { rb_refresh: 'old-refresh', rb_csrf: 'c' }, { 'x-forwarded-for': '198.51.100.7' }))
 
@@ -43,6 +47,20 @@ describe('middleware session refresh', () => {
     // Plain http: the browser would drop Secure cookies.
     expect(res.cookies.get('rb_access')?.secure).toBe(false)
     expect(res.cookies.get('rb_access')?.httpOnly).toBe(true)
+  })
+
+  it('refreshes once for the parallel requests of one page load and gives them all the new session', async () => {
+    const fetchMock = stubApi(200, { session })
+    const paths = ['/jobs', '/jobs?_rsc=1', '/companies?_rsc=2', '/api/backend/notifications']
+    const responses = await Promise.all(paths.map((p) => middleware(requestTo(p, { rb_refresh: 'shared-refresh' }))))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    for (const res of responses) {
+      expect(res.cookies.get('rb_access')?.value).toBe('new-access')
+      expect(forwardedCookie(res)).toContain('rb_access=new-access')
+    }
+    // A request that arrives a moment later with the old cookie reuses the result too.
+    await middleware(requestTo('/about', { rb_refresh: 'shared-refresh' }))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('marks refreshed cookies Secure behind https', async () => {
@@ -99,11 +117,20 @@ describe('forwarding helpers', () => {
     expect(isHttps(new Headers(), 'http://localhost:3000/')).toBe(false)
   })
 
+  it('forwards the client address only behind a trusted proxy', () => {
+    expect(trustProxyHeaders({})).toBe(false)
+    expect(trustProxyHeaders({ TRUST_PROXY_HEADERS: 'true' })).toBe(true)
+    // Without a proxy the header is whatever the client sent, so it is not passed on.
+    expect(forwardedHeaders(new Headers({ 'x-forwarded-for': '203.0.113.1' }), 'http://localhost/', false)).toEqual({
+      'x-forwarded-proto': 'http',
+    })
+  })
+
   it('builds the headers sent to the API', () => {
-    expect(forwardedHeaders(new Headers({ 'x-forwarded-for': '203.0.113.1' }), 'http://localhost/')).toEqual({
+    expect(forwardedHeaders(new Headers({ 'x-forwarded-for': '203.0.113.1' }), 'http://localhost/', true)).toEqual({
       'x-forwarded-for': '203.0.113.1',
       'x-forwarded-proto': 'http',
     })
-    expect(forwardedHeaders(new Headers(), 'https://site/')).toEqual({ 'x-forwarded-proto': 'https' })
+    expect(forwardedHeaders(new Headers(), 'https://site/', true)).toEqual({ 'x-forwarded-proto': 'https' })
   })
 })
