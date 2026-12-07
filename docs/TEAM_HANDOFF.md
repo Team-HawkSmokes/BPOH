@@ -89,10 +89,8 @@ Please personally share or securely send the following to collaborators / your t
 
 ## 5. Known Limitations / Environment Gaps
 
-- Docker / Supabase / Postgres were unavailable in the build environment → migrations, `db:reset`, pgTAP, live E2E, Mailpit, real DB-backed browser flows, staging deploy could **not** be run locally.
-- API (`:4000/health`) was not running during final browser verification; web dev server (`:3000`) was serving `/` and `/jobs` → 200.
-
-These should be addressed before production handoff.
+- ~~Docker / Supabase / Postgres were unavailable in the build environment.~~ Resolved in Phase 13 (2026-12-07): migrations, `db:reset`, pgTAP, API integration (now covering every OpenAPI route against the seeded stack), and the Playwright suite in desktop Chromium and mobile WebKit all run against the local stack. The fixes are listed in `docs/DECISIONS.md` (2026-12-07 rows).
+- Still open: a staging deploy has not been run, and the in-memory rate limiter needs a shared store before the API runs with more than one replica.
 
 ---
 

@@ -77,6 +77,7 @@ docker compose up --build
 
 1. Deploy `apps/web` to Vercel (recommended) or build `apps/web/Dockerfile` for a container host.
 2. Set `API_URL` to the API's private URL and `NEXT_PUBLIC_SITE_URL` to the public origin. Rebuild after changing a `NEXT_PUBLIC_*` value (it is baked into the bundle).
+   Set `TRUST_PROXY_HEADERS=true` on Vercel or behind a proxy that overwrites `X-Forwarded-For`/`X-Real-IP`, so the API's per-IP sign-in limit and lockout count each visitor. Leave it unset when the web server is reachable directly (clients could otherwise choose their own address).
 3. Verify the security headers on the deployed origin:
 
 ```bash
