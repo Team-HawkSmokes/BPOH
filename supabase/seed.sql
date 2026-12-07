@@ -95,7 +95,7 @@ create function pg_temp.req_langs(p text)
 returns jsonb
 language sql
 as $$
-  select coalesce(jsonb_agg(jsonb_build_object('code', split_part(x, ':', 1), 'min_proficiency', split_part(x, ':', 2))), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('code', split_part(x, ':', 1), 'minProficiency', split_part(x, ':', 2))), '[]'::jsonb)
   from unnest(string_to_array(p, ',')) x;
 $$;
 
@@ -281,8 +281,8 @@ select
   j.smax,
   'USD',
   case when j.work_mode in ('voice', 'blended')
-    then '{"quiet_space": true, "min_mbps": 25, "headset": true, "webcam": false, "power_backup_hours": 2}'::jsonb
-    else '{"quiet_space": true, "min_mbps": 15, "headset": false, "webcam": false, "power_backup_hours": 2}'::jsonb
+    then '{"quietSpace": true, "minMbps": 25, "headset": true, "webcam": false, "powerBackupHours": 2}'::jsonb
+    else '{"quietSpace": true, "minMbps": 15, "headset": false, "webcam": false, "powerBackupHours": 2}'::jsonb
   end,
   case when j.n = 1
     then 'Join Cloudstaff Pro’s fully remote customer experience team. You’ll help customers solve account and product questions across phone, email, and live chat while working with a supportive global team.'
@@ -303,8 +303,8 @@ select
   ],
   array['Paid training', 'Equipment stipend', 'Paid time off', 'Performance bonus'],
   case when j.n % 3 = 0
-    then '[{"id": "q1", "question": "Describe a time you turned around an unhappy customer.", "required": true}]'::jsonb
-    else '[{"id": "q1", "question": "When could you start?", "required": true}, {"id": "q2", "question": "Do you have a backup internet connection?", "required": false}]'::jsonb
+    then '[{"question": "Describe a time you turned around an unhappy customer.", "required": true}]'::jsonb
+    else '[{"question": "When could you start?", "required": true}, {"question": "Do you have a backup internet connection?", "required": false}]'::jsonb
   end,
   j.status::public.job_status,
   case when j.status <> 'draft' then now() - j.age end,
@@ -342,55 +342,55 @@ set headline = v.headline,
 from (values
   ('00000000-0000-4000-a000-000000000021', 'Customer support specialist · 2 years in SaaS support', 'PH', 'Manila', 'Asia/Manila', '+63 900 000 0021',
    'en:C1,tl:native', array['Customer empathy', 'De-escalation', 'Ticket triage'], array['Zendesk', 'Slack', 'Salesforce'],
-   '[{"process_type": "customer_service", "years": 2}, {"process_type": "voice", "years": 1}]',
-   '[{"school": "University of Santo Tomas", "degree": "BS Communication", "year": 2021}]', true,
-   '{"quiet_space": true, "internet_mbps": 50, "headset": true, "webcam": true, "power_backup_hours": 4}',
+   '[{"processType": "customer_service", "years": 2}, {"processType": "voice", "years": 1}]',
+   '[{"institution": "University of Santo Tomas", "qualification": "BS Communication", "endYear": 2021}]', true,
+   '{"quietSpace": true, "internetMbps": 50, "headset": true, "webcam": true, "powerBackupHours": 4}',
    21, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'US hours', 850, null, null),
   ('00000000-0000-4000-a000-000000000022', 'Tier 2 technical support · ITIL certified', 'IN', 'Bengaluru', 'Asia/Kolkata', '+91 90000 00022',
    'en:C1,hi:native', array['Troubleshooting', 'Networking basics', 'Bug reporting'], array['Jira', 'ServiceNow', 'Zendesk'],
-   '[{"process_type": "tech_support", "years": 3}]',
-   '[{"school": "Visvesvaraya Technological University", "degree": "BE Computer Science", "year": 2019}]', true,
-   '{"quiet_space": true, "internet_mbps": 100, "headset": true, "webcam": true, "power_backup_hours": 6}',
+   '[{"processType": "tech_support", "years": 3}]',
+   '[{"institution": "Visvesvaraya Technological University", "qualification": "BE Computer Science", "endYear": 2019}]', true,
+   '{"quietSpace": true, "internetMbps": 100, "headset": true, "webcam": true, "powerBackupHours": 6}',
    12, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'EU hours', 1300, 58, 96.0),
   ('00000000-0000-4000-a000-000000000023', 'Accounts payable and collections associate', 'NG', 'Lagos', 'Africa/Lagos', '+234 800 000 0023',
    'en:C2,yo:native', array['Reconciliation', 'Collections calls'], array['Salesforce', 'Excel', 'QuickBooks'],
-   '[{"process_type": "finance_bpo", "years": 2}]',
-   '[{"school": "University of Lagos", "degree": "BSc Accounting", "year": 2020}]', true,
-   '{"quiet_space": true, "internet_mbps": 30, "headset": true, "webcam": false, "power_backup_hours": 8}',
+   '[{"processType": "finance_bpo", "years": 2}]',
+   '[{"institution": "University of Lagos", "qualification": "BSc Accounting", "endYear": 2020}]', true,
+   '{"quietSpace": true, "internetMbps": 30, "headset": true, "webcam": false, "powerBackupHours": 8}',
    9, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'EU hours', 900, 55, 95.2),
   ('00000000-0000-4000-a000-000000000024', 'Medical billing associate · HIPAA trained', 'PH', 'Cebu City', 'Asia/Manila', '+63 900 000 0024',
    'en:B2,tl:native', array['Claims processing', 'Medical terminology'], array['Kareo', 'Excel'],
-   '[{"process_type": "healthcare_bpo", "years": 1}]',
-   '[{"school": "Cebu Doctors’ University", "degree": "BS Nursing", "year": 2022}]', true,
-   '{"quiet_space": true, "internet_mbps": 25, "headset": true, "webcam": true, "power_backup_hours": 2}',
+   '[{"processType": "healthcare_bpo", "years": 1}]',
+   '[{"institution": "Cebu Doctors’ University", "qualification": "BS Nursing", "endYear": 2022}]', true,
+   '{"quietSpace": true, "internetMbps": 25, "headset": true, "webcam": true, "powerBackupHours": 2}',
    8, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'Day shift', 700, 48, 94.0),
   ('00000000-0000-4000-a000-000000000025', 'Bilingual customer care agent (Spanish/English)', 'CO', 'Bogotá', 'America/Bogota', '+57 300 000 0025',
    'es:native,en:C1', array['Bilingual support', 'Retention'], array['Zendesk', 'Five9'],
-   '[{"process_type": "customer_service", "years": 3}]',
-   '[{"school": "Universidad Nacional de Colombia", "degree": "BA Modern Languages", "year": 2018}]', true,
-   '{"quiet_space": true, "internet_mbps": 60, "headset": true, "webcam": true, "power_backup_hours": 3}',
+   '[{"processType": "customer_service", "years": 3}]',
+   '[{"institution": "Universidad Nacional de Colombia", "qualification": "BA Modern Languages", "endYear": 2018}]', true,
+   '{"quietSpace": true, "internetMbps": 60, "headset": true, "webcam": true, "powerBackupHours": 3}',
    8, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'US hours', 1000, 52, 96.8),
   ('00000000-0000-4000-a000-000000000026', 'Content moderator · policy enforcement', 'GH', 'Accra', 'Africa/Accra', '+233 20 000 0026',
    'en:C1', array['Policy enforcement', 'Attention to detail'], array['Google Sheets', 'Slack'],
-   '[{"process_type": "content_moderation", "years": 1}]',
-   '[{"school": "University of Ghana", "degree": "BA Psychology", "year": 2022}]', true,
-   '{"quiet_space": true, "internet_mbps": 40, "headset": false, "webcam": true, "power_backup_hours": 5}',
+   '[{"processType": "content_moderation", "years": 1}]',
+   '[{"institution": "University of Ghana", "qualification": "BA Psychology", "endYear": 2022}]', true,
+   '{"quietSpace": true, "internetMbps": 40, "headset": false, "webcam": true, "powerBackupHours": 5}',
    22, 9, array['mon', 'tue', 'wed', 'thu', 'fri', 'sat'], 'Night shift', 650, 60, 98.1),
   ('00000000-0000-4000-a000-000000000027', 'SaaS onboarding specialist · English and German', 'RO', 'Bucharest', 'Europe/Bucharest', '+40 700 000 027',
    'ro:native,en:C1,de:B2', array['Customer onboarding', 'Product demos'], array['Intercom', 'Zoom', 'HubSpot'],
-   '[{"process_type": "tech_support", "years": 2}, {"process_type": "customer_service", "years": 1}]',
-   '[{"school": "University of Bucharest", "degree": "BA Foreign Languages", "year": 2019}]', true,
-   '{"quiet_space": true, "internet_mbps": 300, "headset": true, "webcam": true, "power_backup_hours": 2}',
+   '[{"processType": "tech_support", "years": 2}, {"processType": "customer_service", "years": 1}]',
+   '[{"institution": "University of Bucharest", "qualification": "BA Foreign Languages", "endYear": 2019}]', true,
+   '{"quietSpace": true, "internetMbps": 300, "headset": true, "webcam": true, "powerBackupHours": 2}',
    9, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'EU hours', 1300, 65, 97.9),
   ('00000000-0000-4000-a000-000000000028', 'Data entry specialist · 70+ WPM', 'KE', 'Nairobi', 'Africa/Nairobi', '+254 700 000 028',
    'en:C1,sw:native', array['Data validation', 'Spreadsheet cleanup'], array['Excel', 'Shopify', 'Airtable'],
-   '[{"process_type": "data_entry", "years": 2}]',
-   '[{"school": "Kenyatta University", "degree": "Diploma in Business IT", "year": 2021}]', true,
-   '{"quiet_space": true, "internet_mbps": 20, "headset": false, "webcam": false, "power_backup_hours": 3}',
+   '[{"processType": "data_entry", "years": 2}]',
+   '[{"institution": "Kenyatta University", "qualification": "Diploma in Business IT", "endYear": 2021}]', true,
+   '{"quietSpace": true, "internetMbps": 20, "headset": false, "webcam": false, "powerBackupHours": 3}',
    8, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'Day shift', 600, 72, 98.6),
   ('00000000-0000-4000-a000-000000000029', 'Customer service agent · French, Arabic and English', 'MA', 'Casablanca', 'Africa/Casablanca', null,
    'fr:native,ar:native,en:B2', array['Multilingual support'], array['Zendesk', 'Slack'],
-   '[{"process_type": "customer_service", "years": 1}]',
+   '[{"processType": "customer_service", "years": 1}]',
    '[]', false,
    '{}',
    10, 8, array['mon', 'tue', 'wed', 'thu', 'fri'], 'EU hours', 700, null, null),
@@ -402,9 +402,9 @@ from (values
    0, 0, array[]::text[], null, 500, null, null),
   ('00000000-0000-4000-a000-000000000031', 'Bookkeeper · Xero and QuickBooks certified', 'MY', 'Kuala Lumpur', 'Asia/Kuala_Lumpur', '+60 10 000 0031',
    'en:C1,ms:native', array['Bookkeeping', 'Month-end close'], array['Xero', 'QuickBooks', 'Excel'],
-   '[{"process_type": "finance_bpo", "years": 3}]',
-   '[{"school": "Universiti Malaya", "degree": "BAcc", "year": 2018}]', true,
-   '{"quiet_space": true, "internet_mbps": 100, "headset": true, "webcam": true, "power_backup_hours": 4}',
+   '[{"processType": "finance_bpo", "years": 3}]',
+   '[{"institution": "Universiti Malaya", "qualification": "BAcc", "endYear": 2018}]', true,
+   '{"quietSpace": true, "internetMbps": 100, "headset": true, "webcam": true, "powerBackupHours": 4}',
    5, 9, array['mon', 'tue', 'wed', 'thu', 'fri'], 'AU hours', 1100, 57, 99.0),
   ('00000000-0000-4000-a000-000000000032', 'Help desk agent getting started in remote BPO', null, null, null, null,
    'pt:native', array[]::text[], array[]::text[],
@@ -488,7 +488,13 @@ begin
            ),
            case when cp.best_typing_wpm is not null
              then jsonb_build_object('wpm', cp.best_typing_wpm, 'accuracy', cp.best_typing_accuracy) end,
-           '[{"id": "q1", "answer": "I can start within two weeks."}]'::jsonb,
+           jsonb_build_array(jsonb_build_object(
+             'question', j.screening_questions->0->>'question',
+             'answer', case when j.screening_questions->0->>'question' = 'When could you start?'
+               then 'I can start within two weeks.'
+               else 'A customer’s refund was stuck for a week; I owned the follow-up daily until it cleared, and they renewed.'
+             end
+           )),
            null,
            now() - make_interval(days => r.age_days) - interval '3 hours'
     from public.jobs j
@@ -635,9 +641,9 @@ on conflict (user_id, job_id) do nothing;
 insert into public.saved_searches (id, user_id, name, filters, alert_frequency)
 values
   (pg_temp.seed_uuid('search:1'), '00000000-0000-4000-a000-000000000021', 'Voice support in US hours',
-   '{"process_type": ["customer_service"], "work_mode": ["voice"], "shift": "US hours"}', 'daily'),
+   '{"process": "customer_service", "mode": "voice"}', 'daily'),
   (pg_temp.seed_uuid('search:2'), '00000000-0000-4000-a000-000000000028', 'Data entry roles',
-   '{"process_type": ["data_entry"], "salary_min": 600}', 'weekly')
+   '{"process": "data_entry", "salaryMin": 600}', 'weekly')
 on conflict (id) do nothing;
 
 -- Audit log: verification decisions ------------------------------------------------------

@@ -60,8 +60,8 @@ describe('timezone overlap', () => {
 describe('compatibility score', () => {
   const job = {
     requiredLanguages: [
-      { code: 'en', proficiency: 'C1' as const },
-      { code: 'es', proficiency: 'B2' as const },
+      { code: 'en', minProficiency: 'C1' as const },
+      { code: 'es', minProficiency: 'B2' as const },
     ],
     tools: ['Zendesk', 'Slack'],
     requirements: ['Resolve customer questions', 'Document interactions in Zendesk'],
@@ -112,6 +112,28 @@ describe('compatibility score', () => {
     const result = compatibilityScore({ languages: [], tools: [], timezone: 'Pacific/Auckland' }, job)
     expect(result.total).toBeLessThan(40)
     expect(result.details.matchedTools).toEqual([])
+  })
+
+  it('reads the job minimum level from minProficiency (the stored job shape)', () => {
+    const result = compatibilityScore(
+      { languages: [{ code: 'en', proficiency: 'C1' }, { code: 'es', proficiency: 'B2' }], timezone: 'UTC' },
+      job,
+    )
+    expect(result.language).toBe(40)
+    expect(result.details.languages).toEqual([
+      { code: 'en', required: 'C1', candidate: 'C1', met: true },
+      { code: 'es', required: 'B2', candidate: 'B2', met: true },
+    ])
+  })
+
+  it('never returns NaN for malformed language entries', () => {
+    const result = compatibilityScore(
+      { languages: [{ code: 'en', proficiency: 'C1' }], timezone: 'UTC' },
+      // A legacy row such as { code, min_proficiency } has no usable level.
+      { ...job, requiredLanguages: [{ code: 'en' } as never, { code: 'es', minProficiency: 'B2' }] },
+    )
+    expect(Number.isFinite(result.total)).toBe(true)
+    expect(Number.isInteger(result.total)).toBe(true)
   })
 
   it('caps every part at its weight', () => {

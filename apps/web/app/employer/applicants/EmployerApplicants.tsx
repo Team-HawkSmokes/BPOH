@@ -19,7 +19,7 @@ type Snapshot = {
   fullName?: string
   headline?: string
   skills?: string[]
-  languages?: Array<{ code: string; proficiency?: string; minProficiency?: string }>
+  languages?: Array<{ code: string; proficiency: string }>
   locationCity?: string
   locationCountry?: string
 }
