@@ -1,5 +1,5 @@
 -- RemoteBPO Hub: local development seed (BUILD_SPEC §14).
--- Idempotent: fixed ids (literal or md5-derived) and ON CONFLICT DO NOTHING, so running it twice
+-- Idempotent: fixed ids (literal or pg_temp.seed_uuid-derived) and ON CONFLICT DO NOTHING, so running it twice
 -- changes nothing. Applied automatically by `supabase db reset`; files referenced by
 -- resume/verification paths are uploaded by supabase/seed-files.mjs (`pnpm db:reset` runs both).
 --
@@ -22,6 +22,22 @@ end;
 $$;
 
 -- Helpers (session-scoped, dropped automatically) ---------------------------------
+
+-- Deterministic id for a seed key, shaped as an RFC 9562 version-4 UUID (version nibble 4,
+-- variant 10xx). A bare md5()::uuid has arbitrary version/variant bits, which the API's UUID
+-- validation rightly rejects, so seeded rows could not be opened through any route.
+create function pg_temp.seed_uuid(p text)
+returns uuid
+language sql
+immutable
+as $$
+  select (
+    substr(h, 1, 12) || '4' || substr(h, 14, 3)
+    || substr('89ab', (get_byte(decode(substr(h, 17, 2), 'hex'), 0) % 4) + 1, 1)
+    || substr(h, 18, 15)
+  )::uuid
+  from (select md5(p) as h) x;
+$$;
 
 create function pg_temp.seed_user(p_id uuid, p_email text, p_name text, p_role text)
 returns void
@@ -245,7 +261,7 @@ insert into public.jobs (
   status, published_at, created_at
 )
 select
-  md5('job:' || j.slug)::uuid,
+  pg_temp.seed_uuid('job:' || j.slug),
   co.id,
   co.owner,
   j.title,
@@ -404,17 +420,17 @@ where cp.user_id = v.id::uuid;
 
 insert into public.typing_texts (id, text, difficulty, language)
 values
-  (md5('typing:1')::uuid, 'Thank you for contacting our support team. I understand how frustrating it is when an order arrives late, and I am happy to help. I have checked your tracking details and the parcel is now with the local courier. You should receive it within two business days.', 'easy', 'en'),
-  (md5('typing:2')::uuid, 'Before we continue, could you please confirm the email address on your account and the last four digits of the card used for the purchase? This helps us protect your information. Once verified, I will review the refund request and share the next steps with you.', 'easy', 'en'),
-  (md5('typing:3')::uuid, 'Our records show that the claim was submitted on March 4 with procedure code 99213. The payer requested additional documentation, including the referring physician''s notes and the signed authorization form. Please upload both files so we can resubmit the claim within the filing window.', 'medium', 'en'),
-  (md5('typing:4')::uuid, 'To reset the router, hold the small button on the back for ten seconds until the lights flash. Wait two minutes, then reconnect using the network name printed on the label. If the connection still drops, open the admin page at 192.168.0.1 and check the firmware version.', 'medium', 'en'),
-  (md5('typing:5')::uuid, 'Escalation summary: the customer reported intermittent 502 errors after the 14:30 UTC deployment. Logs show timeouts between the API gateway and the billing service. Engineering rolled back release 4.18.2 at 15:05; error rates returned to baseline. Follow-up: add a health check and alert on p95 latency.', 'hard', 'en'),
-  (md5('typing:6')::uuid, 'Please review the attached reconciliation for accounts receivable. Three invoices (INV-20431, INV-20447 and INV-20502) remain unmatched because the remittance advice lists a different purchase-order number. Confirm the correct PO with the client, update the ledger, and note any variance above $25.', 'hard', 'en')
+  (pg_temp.seed_uuid('typing:1'), 'Thank you for contacting our support team. I understand how frustrating it is when an order arrives late, and I am happy to help. I have checked your tracking details and the parcel is now with the local courier. You should receive it within two business days.', 'easy', 'en'),
+  (pg_temp.seed_uuid('typing:2'), 'Before we continue, could you please confirm the email address on your account and the last four digits of the card used for the purchase? This helps us protect your information. Once verified, I will review the refund request and share the next steps with you.', 'easy', 'en'),
+  (pg_temp.seed_uuid('typing:3'), 'Our records show that the claim was submitted on March 4 with procedure code 99213. The payer requested additional documentation, including the referring physician''s notes and the signed authorization form. Please upload both files so we can resubmit the claim within the filing window.', 'medium', 'en'),
+  (pg_temp.seed_uuid('typing:4'), 'To reset the router, hold the small button on the back for ten seconds until the lights flash. Wait two minutes, then reconnect using the network name printed on the label. If the connection still drops, open the admin page at 192.168.0.1 and check the firmware version.', 'medium', 'en'),
+  (pg_temp.seed_uuid('typing:5'), 'Escalation summary: the customer reported intermittent 502 errors after the 14:30 UTC deployment. Logs show timeouts between the API gateway and the billing service. Engineering rolled back release 4.18.2 at 15:05; error rates returned to baseline. Follow-up: add a health check and alert on p95 latency.', 'hard', 'en'),
+  (pg_temp.seed_uuid('typing:6'), 'Please review the attached reconciliation for accounts receivable. Three invoices (INV-20431, INV-20447 and INV-20502) remain unmatched because the remittance advice lists a different purchase-order number. Confirm the correct PO with the client, update the ledger, and note any variance above $25.', 'hard', 'en')
 on conflict (id) do nothing;
 
 insert into public.typing_attempts (id, user_id, text_id, nonce, started_at, submitted_at, wpm, accuracy, valid)
-select md5('attempt:' || cp.user_id)::uuid, cp.user_id,
-       md5('typing:' || (1 + (abs(hashtext(cp.user_id::text)) % 6)))::uuid,
+select pg_temp.seed_uuid('attempt:' || cp.user_id), cp.user_id,
+       pg_temp.seed_uuid('typing:' || (1 + (abs(hashtext(cp.user_id::text)) % 6))),
        md5('nonce:' || cp.user_id), now() - interval '5 days', now() - interval '5 days' + interval '2 minutes',
        cp.best_typing_wpm, cp.best_typing_accuracy, true
 from public.candidate_profiles cp
@@ -461,11 +477,11 @@ begin
     -- Already seeded: its history exists, nothing to replay. (Checked explicitly because the
     -- duplicate-application trigger raises before ON CONFLICT could skip the row.)
     continue when exists (
-      select 1 from public.applications a where a.id = md5('app:' || r.cand || ':' || r.job_slug)::uuid
+      select 1 from public.applications a where a.id = pg_temp.seed_uuid('app:' || r.cand || ':' || r.job_slug)
     );
 
     insert into public.applications (id, job_id, candidate_id, profile_snapshot, typing_snapshot, answers, compatibility_score, applied_at)
-    select md5('app:' || r.cand || ':' || r.job_slug)::uuid, j.id, ('00000000-0000-4000-a000-0000000000' || r.cand)::uuid,
+    select pg_temp.seed_uuid('app:' || r.cand || ':' || r.job_slug), j.id, ('00000000-0000-4000-a000-0000000000' || r.cand)::uuid,
            jsonb_build_object(
              'headline', cp.headline, 'languages', cp.languages, 'tools', cp.tools,
              'timezone', cp.timezone, 'workspace', cp.workspace, 'completeness', cp.completeness
@@ -507,20 +523,20 @@ $$;
 
 insert into public.employer_notes (id, application_id, author_id, body)
 values
-  (md5('note:1')::uuid, md5('app:21:customer-support-specialist-cloudstaff-pro')::uuid, '00000000-0000-4000-a000-000000000011',
+  (pg_temp.seed_uuid('note:1'), pg_temp.seed_uuid('app:21:customer-support-specialist-cloudstaff-pro'), '00000000-0000-4000-a000-000000000011',
    'Strong written English and SaaS ticketing experience. Schedule the assessment this week.'),
-  (md5('note:2')::uuid, md5('app:21:technical-support-advisor-vertex-global')::uuid, '00000000-0000-4000-a000-000000000013',
+  (pg_temp.seed_uuid('note:2'), pg_temp.seed_uuid('app:21:technical-support-advisor-vertex-global'), '00000000-0000-4000-a000-000000000013',
    'Good troubleshooting answers in the screening call. Check availability for rotating shifts.'),
-  (md5('note:3')::uuid, md5('app:22:tier-2-technical-support-engineer-vertex-global')::uuid, '00000000-0000-4000-a000-000000000013',
+  (pg_temp.seed_uuid('note:3'), pg_temp.seed_uuid('app:22:tier-2-technical-support-engineer-vertex-global'), '00000000-0000-4000-a000-000000000013',
    'Offer sent at the top of the band. Awaiting signed contract.'),
-  (md5('note:4')::uuid, md5('app:23:collections-agent-nexacare-solutions')::uuid, '00000000-0000-4000-a000-000000000012',
+  (pg_temp.seed_uuid('note:4'), pg_temp.seed_uuid('app:23:collections-agent-nexacare-solutions'), '00000000-0000-4000-a000-000000000012',
    'Not enough outbound collections experience for this role; keep for finance openings.')
 on conflict (id) do nothing;
 
 -- Messages (conversations were created by the application trigger) ---------------------
 
 insert into public.messages (id, conversation_id, sender_id, body, read_at, created_at)
-select md5('msg:' || m.n)::uuid, c.id, m.sender::uuid, m.body,
+select pg_temp.seed_uuid('msg:' || m.n), c.id, m.sender::uuid, m.body,
        case when m.read then now() - make_interval(hours => m.hours_ago) + interval '10 minutes' end,
        now() - make_interval(hours => m.hours_ago)
 from (values
@@ -535,13 +551,13 @@ from (values
   (9, '31:bookkeeping-assistant-nexacare-solutions', '00000000-0000-4000-a000-000000000012', 'Hi Grace, we would like to schedule your interview. Which times work for you next week?', 50, true),
   (10, '31:bookkeeping-assistant-nexacare-solutions', '00000000-0000-4000-a000-000000000031', 'Tuesday or Wednesday between 9:00 and 12:00 Kuala Lumpur time works well.', 48, false)
 ) as m (n, app_key, sender, body, hours_ago, read)
-join public.conversations c on c.application_id = md5('app:' || m.app_key)::uuid
+join public.conversations c on c.application_id = pg_temp.seed_uuid('app:' || m.app_key)
 on conflict (id) do nothing;
 
 -- Reviews (only applications that reached interview or later) ----------------------------
 
 insert into public.reviews (id, company_id, candidate_id, application_id, payment_reliability, training, management, comment, status)
-select md5('review:' || v.app_key)::uuid, j.company_id, a.candidate_id, a.id, v.pay, v.training, v.mgmt, v.comment, v.status::public.review_status
+select pg_temp.seed_uuid('review:' || v.app_key), j.company_id, a.candidate_id, a.id, v.pay, v.training, v.mgmt, v.comment, v.status::public.review_status
 from (values
   ('26:content-moderator-vertex-global', 5, 4, 5, 'Clear policies, paid training and wellness breaks. Salary always on time.', 'published'),
   ('27:saas-onboarding-specialist-german-vertex-global', 5, 5, 4, 'Great onboarding and supportive leads. Equipment stipend arrived before day one.', 'published'),
@@ -552,7 +568,7 @@ from (values
   ('25:bilingual-customer-care-spanish-cloudstaff-pro', 5, 5, 5, 'Friendly recruiters and a clear explanation of the schedule and pay.', 'published'),
   ('28:product-data-entry-specialist-vertex-global', 2, 3, 2, 'Contains personal contact details of a recruiter.', 'hidden')
 ) as v (app_key, pay, training, mgmt, comment, status)
-join public.applications a on a.id = md5('app:' || v.app_key)::uuid
+join public.applications a on a.id = pg_temp.seed_uuid('app:' || v.app_key)
 join public.jobs j on j.id = a.job_id
 on conflict (id) do nothing;
 
@@ -560,14 +576,14 @@ on conflict (id) do nothing;
 
 insert into public.reports (id, reporter_id, target_type, target_id, reason, details, status, resolved_by, resolution_note, created_at)
 values
-  (md5('report:1')::uuid, '00000000-0000-4000-a000-000000000029', 'company', '00000000-0000-4000-b000-000000000004', 'fake_company',
+  (pg_temp.seed_uuid('report:1'), '00000000-0000-4000-a000-000000000029', 'company', '00000000-0000-4000-b000-000000000004', 'fake_company',
    'The website listed for this company does not load and the recruiter asked to move to WhatsApp.', 'open', null, null, now() - interval '5 hours'),
-  (md5('report:2')::uuid, '00000000-0000-4000-a000-000000000028', 'job', md5('job:qa-call-auditor-vertex-global')::uuid, 'misleading_pay',
+  (pg_temp.seed_uuid('report:2'), '00000000-0000-4000-a000-000000000028', 'job', pg_temp.seed_uuid('job:qa-call-auditor-vertex-global'), 'misleading_pay',
    'Salary in the interview was lower than the posted range.', 'in_review', null, null, now() - interval '20 hours'),
-  (md5('report:3')::uuid, '00000000-0000-4000-a000-000000000013', 'review', md5('review:28:product-data-entry-specialist-vertex-global')::uuid, 'harassment',
+  (pg_temp.seed_uuid('report:3'), '00000000-0000-4000-a000-000000000013', 'review', pg_temp.seed_uuid('review:28:product-data-entry-specialist-vertex-global'), 'harassment',
    'Review shares a recruiter''s personal phone number.', 'resolved', '00000000-0000-4000-a000-000000000001',
    'Review hidden: contained personal contact details.', now() - interval '3 days'),
-  (md5('report:4')::uuid, '00000000-0000-4000-a000-000000000030', 'job', md5('job:help-desk-chat-agent-vertex-global')::uuid, 'asks_for_payment',
+  (pg_temp.seed_uuid('report:4'), '00000000-0000-4000-a000-000000000030', 'job', pg_temp.seed_uuid('job:help-desk-chat-agent-vertex-global'), 'asks_for_payment',
    'I thought the equipment stipend meant I had to pay for equipment.', 'dismissed', '00000000-0000-4000-a000-000000000001',
    'No fee requested; the stipend is paid to the candidate.', now() - interval '6 days')
 on conflict (id) do nothing;
@@ -576,23 +592,23 @@ on conflict (id) do nothing;
 
 insert into public.notifications (id, user_id, type, payload, read_at, created_at)
 values
-  (md5('notif:1')::uuid, '00000000-0000-4000-a000-000000000021', 'status_change',
-   jsonb_build_object('application_id', md5('app:21:technical-support-advisor-vertex-global')::uuid, 'job_title', 'Technical Support Advisor', 'company', 'Vertex Global', 'status', 'interview'),
+  (pg_temp.seed_uuid('notif:1'), '00000000-0000-4000-a000-000000000021', 'status_change',
+   jsonb_build_object('application_id', pg_temp.seed_uuid('app:21:technical-support-advisor-vertex-global'), 'job_title', 'Technical Support Advisor', 'company', 'Vertex Global', 'status', 'interview'),
    null, now() - interval '20 hours'),
-  (md5('notif:2')::uuid, '00000000-0000-4000-a000-000000000021', 'new_message',
-   jsonb_build_object('conversation_application_id', md5('app:21:technical-support-advisor-vertex-global')::uuid, 'from', 'Vertex Global'),
+  (pg_temp.seed_uuid('notif:2'), '00000000-0000-4000-a000-000000000021', 'new_message',
+   jsonb_build_object('conversation_application_id', pg_temp.seed_uuid('app:21:technical-support-advisor-vertex-global'), 'from', 'Vertex Global'),
    null, now() - interval '17 hours'),
-  (md5('notif:3')::uuid, '00000000-0000-4000-a000-000000000021', 'status_change',
-   jsonb_build_object('application_id', md5('app:21:customer-support-specialist-cloudstaff-pro')::uuid, 'job_title', 'Customer Support Specialist', 'company', 'Cloudstaff Pro', 'status', 'under_review'),
+  (pg_temp.seed_uuid('notif:3'), '00000000-0000-4000-a000-000000000021', 'status_change',
+   jsonb_build_object('application_id', pg_temp.seed_uuid('app:21:customer-support-specialist-cloudstaff-pro'), 'job_title', 'Customer Support Specialist', 'company', 'Cloudstaff Pro', 'status', 'under_review'),
    now() - interval '1 day', now() - interval '2 days'),
-  (md5('notif:4')::uuid, '00000000-0000-4000-a000-000000000011', 'new_application',
-   jsonb_build_object('application_id', md5('app:25:customer-support-specialist-cloudstaff-pro')::uuid, 'job_title', 'Customer Support Specialist', 'candidate', 'Lucía Fernández'),
+  (pg_temp.seed_uuid('notif:4'), '00000000-0000-4000-a000-000000000011', 'new_application',
+   jsonb_build_object('application_id', pg_temp.seed_uuid('app:25:customer-support-specialist-cloudstaff-pro'), 'job_title', 'Customer Support Specialist', 'candidate', 'Lucía Fernández'),
    null, now() - interval '3 hours'),
-  (md5('notif:5')::uuid, '00000000-0000-4000-a000-000000000013', 'verification_decision',
+  (pg_temp.seed_uuid('notif:5'), '00000000-0000-4000-a000-000000000013', 'verification_decision',
    jsonb_build_object('company_id', '00000000-0000-4000-b000-000000000003', 'decision', 'verified'),
    now() - interval '29 days', now() - interval '30 days'),
-  (md5('notif:6')::uuid, '00000000-0000-4000-a000-000000000013', 'report_resolved',
-   jsonb_build_object('report_id', md5('report:3')::uuid, 'resolution', 'resolved'),
+  (pg_temp.seed_uuid('notif:6'), '00000000-0000-4000-a000-000000000013', 'report_resolved',
+   jsonb_build_object('report_id', pg_temp.seed_uuid('report:3'), 'resolution', 'resolved'),
    null, now() - interval '2 days')
 on conflict (id) do nothing;
 
@@ -606,7 +622,7 @@ on conflict (user_id, event_type) do nothing;
 -- Saved jobs and searches --------------------------------------------------------------
 
 insert into public.saved_jobs (user_id, job_id)
-select v.user_id::uuid, md5('job:' || v.slug)::uuid
+select v.user_id::uuid, pg_temp.seed_uuid('job:' || v.slug)
 from (values
   ('00000000-0000-4000-a000-000000000021', 'customer-success-associate-cloudstaff-pro'),
   ('00000000-0000-4000-a000-000000000021', 'inbound-sales-representative-cloudstaff-pro'),
@@ -618,16 +634,16 @@ on conflict (user_id, job_id) do nothing;
 
 insert into public.saved_searches (id, user_id, name, filters, alert_frequency)
 values
-  (md5('search:1')::uuid, '00000000-0000-4000-a000-000000000021', 'Voice support in US hours',
+  (pg_temp.seed_uuid('search:1'), '00000000-0000-4000-a000-000000000021', 'Voice support in US hours',
    '{"process_type": ["customer_service"], "work_mode": ["voice"], "shift": "US hours"}', 'daily'),
-  (md5('search:2')::uuid, '00000000-0000-4000-a000-000000000028', 'Data entry roles',
+  (pg_temp.seed_uuid('search:2'), '00000000-0000-4000-a000-000000000028', 'Data entry roles',
    '{"process_type": ["data_entry"], "salary_min": 600}', 'weekly')
 on conflict (id) do nothing;
 
 -- Audit log: verification decisions ------------------------------------------------------
 
 insert into public.audit_log (id, actor_id, action, target_type, target_id, metadata, created_at)
-select md5('audit:verify:' || v.company_id)::uuid, '00000000-0000-4000-a000-000000000001',
+select pg_temp.seed_uuid('audit:verify:' || v.company_id), '00000000-0000-4000-a000-000000000001',
        'company.verification.approved', 'company', v.company_id::uuid,
        jsonb_build_object(
          'verification_id', v.verification_id,
