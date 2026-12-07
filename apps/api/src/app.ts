@@ -128,7 +128,7 @@ export function createApp(config: Config, logger: Logger, options: CreateAppOpti
   const auth = createAuthMiddleware({ verifyToken: options.verifyToken, findProfile: options.findProfile })
   const v1 = Router()
   v1.use(docsRouter(registry, { apiUrl: config.apiUrl, secure: config.cookieSecure }))
-  v1.use(csrfRouter(registry, { secret: config.cookieSecret, secureCookies: config.cookieSecure }))
+  v1.use(csrfRouter(registry, { secret: config.cookieSecret }))
   // Every state-changing request below this line that is authenticated by cookie needs a CSRF token.
   v1.use(csrfProtection(config.cookieSecret))
   v1.use('/auth', createRateLimiter({ ...rateLimitPresets.auth, limit: options.authRateLimit ?? rateLimitPresets.auth.limit }))
