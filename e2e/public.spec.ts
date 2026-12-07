@@ -38,6 +38,13 @@ test.describe('Public marketplace', () => {
     await expect(page).toHaveTitle('About | RemoteBPO Hub')
   })
 
+  test('job detail lists required languages with their minimum level', async ({ page }) => {
+    await page.goto('/jobs/customer-support-specialist-cloudstaff-pro')
+    const main = page.getByRole('main')
+    await expect(main.getByText('English C1', { exact: true })).toBeVisible()
+    await expect(main).not.toContainText('undefined')
+  })
+
   test('companies directory opens a verified company page', async ({ page }) => {
     await page.goto('/companies')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
