@@ -111,7 +111,7 @@ curl -sI https://app.example.com/ | grep -Ei 'content-security-policy|strict-tra
 
 ## 7. Backups and restore
 
-1. Supabase takes daily backups (retention depends on plan) and supports PITR on paid plans.
+1. Supabase takes daily backups only on paid plans (Pro keeps 7 days) and supports PITR on paid plans. **The Free plan has no automatic backups**: take a manual `pg_dump` before every migration and on a regular schedule (see [COST_AND_MONITORING.md](COST_AND_MONITORING.md)).
 2. Before a risky migration, take a manual backup or note the PITR timestamp.
 3. Restore drill (staging): restore the latest backup into a fresh project, point a staging API at it, run `pnpm db:test`-style smoke checks plus login, search and apply.
 4. Storage objects are backed up separately from Postgres. Confirm the bucket backup/export process before launch; an export of Postgres alone will leave resume/document paths dangling.
