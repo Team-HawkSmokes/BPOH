@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
-import { navigation } from '../../../test/setup'
+import { describe, expect, it, vi } from 'vitest'
+import { navigation, router } from '../../../test/setup'
 import { Header } from '../Header'
 import { TrustStrip } from '../TrustStrip'
 import { WorkspaceLayout } from '../WorkspaceLayout'
@@ -28,6 +28,41 @@ describe('Header', () => {
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     expect(within(nav).getByRole('link', { name: 'Find jobs' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Companies' })).not.toHaveAttribute('aria-current')
+  })
+})
+
+describe('Header session state', () => {
+  it('offers Sign in and Create account to guests', () => {
+    render(<Header />)
+    expect(screen.getAllByRole('link', { name: 'Sign in' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'Create account' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument()
+  })
+
+  it('shows the workspace link and Sign out to a signed-in user, on desktop and in the mobile menu', () => {
+    render(<Header session={{ homePath: '/candidate' }} />)
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Create account' })).not.toBeInTheDocument()
+    const dashboards = screen.getAllByRole('link', { name: 'Dashboard' })
+    expect(dashboards).toHaveLength(2)
+    for (const link of dashboards) expect(link).toHaveAttribute('href', '/candidate')
+    expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
+  it('signs out through the proxy and re-renders the page as a guest', async () => {
+    const user = userEvent.setup()
+    document.cookie = 'rb_csrf=test-token'
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      render(<Header session={{ homePath: '/employer' }} />)
+      await user.click(screen.getAllByRole('button', { name: 'Sign out' })[0]!)
+      expect(fetchMock).toHaveBeenCalledWith('/api/backend/auth/logout', expect.objectContaining({ method: 'POST' }))
+      expect(router.refresh).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+      document.cookie = 'rb_csrf=; max-age=0'
+    }
   })
 })
 

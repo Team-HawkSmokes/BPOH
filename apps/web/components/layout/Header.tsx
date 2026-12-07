@@ -1,18 +1,61 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
+import { api } from '@/lib/api'
 import { Logo } from '@/components/ui/Logo'
 import { AUTH_LINKS, PUBLIC_NAV, isActive } from './nav-config'
 
-/** Public site header: 72px desktop, 64px mobile with a collapsible menu (export: Header). */
-export function Header() {
+/** The signed-in user, as the server rendered the page (null for guests). */
+export type HeaderSession = { homePath: string } | null
+
+type HeaderProps = { session?: HeaderSession }
+
+/**
+ * Public site header: 72px desktop, 64px mobile with a collapsible menu (export: Header). Guests see
+ * "Sign in" / "Create account"; signed-in users see a link to their workspace and "Sign out".
+ */
+export function Header({ session = null }: HeaderProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+
+  async function signOut() {
+    setSigningOut(true)
+    try {
+      await api('auth/logout', { method: 'POST' })
+    } catch {
+      // The proxy clears the session cookies even when the API rejects the call (already signed out).
+    }
+    setSigningOut(false)
+    router.refresh()
+  }
+
+  const actions = (className?: string) =>
+    session ? (
+      <>
+        <Button href={session.homePath} variant="ghost" className={className}>
+          Dashboard
+        </Button>
+        <Button variant="primary" className={className} onClick={signOut} disabled={signingOut}>
+          Sign out
+        </Button>
+      </>
+    ) : (
+      <>
+        <Button href={AUTH_LINKS.signIn} variant="ghost" className={className}>
+          Sign in
+        </Button>
+        <Button href={AUTH_LINKS.register} variant="primary" className={className}>
+          Create account
+        </Button>
+      </>
+    )
 
   // Close the mobile menu after navigation.
   useEffect(() => setOpen(false), [pathname])
@@ -35,22 +78,10 @@ export function Header() {
               {item.label}
             </Link>
           ))}
-          <div className="nav-mobile-actions">
-            <Button href={AUTH_LINKS.signIn} variant="ghost">
-              Sign in
-            </Button>
-            <Button href={AUTH_LINKS.register} variant="primary">
-              Create account
-            </Button>
-          </div>
+          <div className="nav-mobile-actions">{actions()}</div>
         </nav>
         <div className="header-actions">
-          <Button href={AUTH_LINKS.signIn} variant="ghost" className="desktop-only">
-            Sign in
-          </Button>
-          <Button href={AUTH_LINKS.register} variant="primary" className="desktop-only">
-            Create account
-          </Button>
+          {actions('desktop-only')}
           <IconButton
             className="mobile-only"
             label={open ? 'Close menu' : 'Open menu'}

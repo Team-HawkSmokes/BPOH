@@ -1,14 +1,19 @@
-import { cookies } from 'next/headers'
+import { cache } from 'react'
+import { cookies, headers } from 'next/headers'
 import type { MeResponse } from '@remotebpo/shared'
 import { redirect } from 'next/navigation'
+import { forwardedHeaders } from './forwarding'
 
 const API_URL = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/+$/, '')
 
 export type ServerResult<T> = { ok: true; data: T; status: number } | { ok: false; status: number; error: unknown }
 
-/** Server-side API call that forwards the browser's session cookies. Never used in client components. */
+/**
+ * Server-side API call that forwards the browser's session cookies, address and scheme. Never used
+ * in client components. An expired access token has already been refreshed by middleware.ts.
+ */
 export async function serverApi<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<ServerResult<T>> {
-  const store = await cookies()
+  const [store, incoming] = await Promise.all([cookies(), headers()])
   const cookieHeader = store
     .getAll()
     .map((cookie) => `${cookie.name}=${cookie.value}`)
@@ -18,6 +23,7 @@ export async function serverApi<T>(path: string, options: { method?: string; bod
       method: options.method ?? 'GET',
       headers: {
         accept: 'application/json',
+        ...forwardedHeaders(incoming),
         ...(cookieHeader ? { cookie: cookieHeader } : {}),
         ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
       },
@@ -33,10 +39,11 @@ export async function serverApi<T>(path: string, options: { method?: string; bod
   }
 }
 
-export async function getMe(): Promise<MeResponse | null> {
+/** The signed-in user, or null for guests. Cached per request (header, page and layout share it). */
+export const getMe = cache(async (): Promise<MeResponse | null> => {
   const result = await serverApi<MeResponse>('auth/me')
   return result.ok ? result.data : null
-}
+})
 
 /** Loads the caller or redirects: unauthenticated to /login, wrong role to their own workspace. */
 export async function requireUser(role: 'candidate' | 'employer' | 'admin', next?: string): Promise<MeResponse> {
