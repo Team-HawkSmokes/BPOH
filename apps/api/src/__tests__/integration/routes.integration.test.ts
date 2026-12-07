@@ -13,6 +13,7 @@
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Express } from 'express'
+import { dataRequestStatusSchema } from '@remotebpo/shared'
 import type { Config } from '../../config'
 import { signUnsubscribeToken } from '../../routes/candidate'
 import {
@@ -674,7 +675,11 @@ const CASES: Case[] = [
     as: 'fresh',
     path: '/api/v1/me/requests',
     status: 200,
-    after: (b) => expect(b.requests.some((r: { type: string; status: string }) => r.type === 'delete' && r.status === 'cancelled')).toBe(true),
+    after: (b) => {
+      expect(b.requests.some((r: { type: string; status: string }) => r.type === 'delete' && r.status === 'cancelled')).toBe(true)
+      // Every status the API returns is one the shared contract (and the web labels) know.
+      for (const r of b.requests as Array<{ status: string }>) expect(dataRequestStatusSchema.safeParse(r.status).success).toBe(true)
+    },
   },
   { op: 'GET /api/v1/notifications', as: 'fresh', path: '/api/v1/notifications', status: 200 },
 

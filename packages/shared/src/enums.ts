@@ -67,5 +67,5 @@ export type ReportTargetType = z.infer<typeof reportTargetTypeSchema>
 export const dataRequestTypeSchema = z.enum(['export', 'delete'])
 export type DataRequestType = z.infer<typeof dataRequestTypeSchema>
 
-export const dataRequestStatusSchema = z.enum(['pending', 'processing', 'completed', 'failed'])
+export const dataRequestStatusSchema = z.enum(['pending', 'processing', 'completed', 'failed', 'cancelled'])
 export type DataRequestStatus = z.infer<typeof dataRequestStatusSchema>
