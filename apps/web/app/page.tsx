@@ -19,7 +19,8 @@ import { serverApi } from '@/lib/server-api'
 import { toJobCard } from '@/lib/job-view'
 
 export const metadata: Metadata = {
-  title: 'Verified remote BPO jobs',
+  // The root layout's title template does not apply to its own segment, so the home title is absolute.
+  title: { absolute: 'Verified remote BPO jobs | RemoteBPO Hub' },
   description:
     'Find verified remote BPO roles and see the language, shift, tools and workspace requirements before you apply. No fees, ever.',
 }

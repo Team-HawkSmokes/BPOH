@@ -29,6 +29,15 @@ test.describe('Public marketplace', () => {
     expect(data.title).toContain('Customer Support Specialist')
   })
 
+  test('pages use the site title template', async ({ page }) => {
+    await page.goto('/')
+    await expect(page).toHaveTitle('Verified remote BPO jobs | RemoteBPO Hub')
+    await page.goto('/jobs/customer-support-specialist-cloudstaff-pro')
+    await expect(page).toHaveTitle('Customer Support Specialist at Cloudstaff Pro | RemoteBPO Hub')
+    await page.goto('/about')
+    await expect(page).toHaveTitle('About | RemoteBPO Hub')
+  })
+
   test('companies directory opens a verified company page', async ({ page }) => {
     await page.goto('/companies')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
