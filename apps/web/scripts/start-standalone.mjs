@@ -18,7 +18,7 @@ const standaloneDir = join(webDir, '.next', 'standalone', 'apps', 'web')
 const server = join(standaloneDir, 'server.js')
 
 if (!existsSync(server)) {
-  console.error(`No standalone build at ${server}. Run "pnpm --filter @remotebpo/web build" first.`)
+  process.stderr.write(`No standalone build at ${server}. Run "pnpm --filter @remotebpo/web build" first.\n`)
   process.exit(1)
 }
 
