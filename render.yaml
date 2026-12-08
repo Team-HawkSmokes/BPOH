@@ -1,0 +1,62 @@
+# Render Blueprint: API + background worker (same Docker image).
+# Render dashboard → New → Blueprint → pick this repo.
+# Values marked sync:false are asked for once in the dashboard. Never commit real secrets here.
+
+envVarGroups:
+  - name: remotebpo-shared
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL # Supabase pooler URL, port 6543
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY # server only
+        sync: false
+      - key: COOKIE_SECRET # same value as on Vercel
+        generateValue: true
+      - key: WEB_URL # https://<your-vercel-domain>
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+services:
+  - type: web
+    name: remotebpo-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: starter # free sleeps after ~15 min idle
+    region: singapore
+    healthCheckPath: /ready
+    autoDeploy: true
+    envVars:
+      - fromGroup: remotebpo-shared
+      - key: PORT
+        value: 4000
+      - key: CORS_ORIGIN # exact Vercel origin, comma-separated if several
+        sync: false
+      - key: API_URL # https://remotebpo-api.onrender.com
+        sync: false
+
+  - type: worker
+    name: remotebpo-worker
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    dockerCommand: node dist/worker.js
+    plan: starter
+    region: singapore
+    autoDeploy: true
+    envVars:
+      - fromGroup: remotebpo-shared
