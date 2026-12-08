@@ -1,23 +1,20 @@
 # RemoteBPO Hub — Team GitHub Handoff & Privacy Guide
 
-**Generated:** 2026-12-03
-**Source commit:** `0c30a16` — "Phase 12: full build, security hardening, e2e, docs and production verification"
-**Remote:** `https://github.com/Sachin-Weerakoon/XXDDD.git` (branch: `main`)
+**Updated:** 2026-12-08
+**Remote:** `https://github.com/Team-HawkSmokes/BPOH` (branch: `main`)
 
 ---
 
 ## 1. Current Repository State
 
 - **Branch:** `main`
-- **Commit:** `0c30a16`
-- **Working tree:** Clean
-- **Latest push:** ✅ Complete
+- **Status:** Phase 12 complete and deployed to production (see section 5)
 
 ### Team Setup
 
 ```bash
-git clone https://github.com/Sachin-Weerakoon/XXDDD.git
-cd XXDDD
+git clone https://github.com/Team-HawkSmokes/BPOH.git
+cd BPOH
 
 # API environment
 cp apps/api/.env.example apps/api/.env
@@ -87,16 +84,40 @@ Please personally share or securely send the following to collaborators / your t
 
 ---
 
-## 5. Known Limitations / Environment Gaps
+## 5. Production (live since 2026-12-08)
 
-- Docker / Supabase / Postgres were unavailable in the build environment → migrations, `db:reset`, pgTAP, live E2E, Mailpit, real DB-backed browser flows, staging deploy could **not** be run locally.
-- API (`:4000/health`) was not running during final browser verification; web dev server (`:3000`) was serving `/` and `/jobs` → 200.
+```
+Browser ──► Vercel (apps/web) ──/api/backend/*──► Render (apps/api) ──► Supabase (Postgres, Auth, Storage)
+                                                        └──► Resend (email over HTTPS)
+```
 
-These should be addressed before production handoff.
+| Part | Where | Notes |
+|---|---|---|
+| Web | https://bpoh-two.vercel.app (Vercel project `bpoh`, root `apps/web`) | Auto-deploys from `main` |
+| API | https://bpoh-api.onrender.com (Render service `bpoh-api`, Docker) | Health: `/ready`. `/` returns 404 on purpose. Free plan: sleeps after idle, first request about 50 s |
+| DB | Supabase project `bynanlwunqigbjsfvjem` | Migrations already applied. Ask the project owner for a dashboard invite |
+| Email | Resend, `EMAIL_PROVIDER=resend` | Render free plan **blocks SMTP**, so don't use Gmail/SMTP there |
+
+**How to get access:** ask the maintainer for an invite to the Vercel team, Render workspace, Supabase project and Resend account. Secrets live only in those dashboards. Never put them in git or chat.
+
+**Shipping a change:** open a PR → merge to `main` → Vercel and Render both redeploy automatically. A new migration in `supabase/migrations/` must be pushed separately (`supabase link --project-ref bynanlwunqigbjsfvjem && supabase db push`) **before** merging code that needs it.
+
+**Env vars:** see `apps/api/.env.example` and `apps/web/.env.example`. `COOKIE_SECRET` must be identical on Render and Vercel. `WEB_URL` and `CORS_ORIGIN` (Render) must equal the exact web origin.
+
+**Do not** apply `render.yaml` as a Blueprint: the API service already exists, so it would create a duplicate.
+
+## 6. Known Limitations / Open Gaps
+
+| Gap | Effect | Fix |
+|---|---|---|
+| No custom domain | Resend only delivers to the account owner's address, so other users get no verify email | Buy a domain, verify it in Resend, set `EMAIL_FROM=no-reply@<domain>` |
+| No worker service | Job expiry, saved-search alerts and deletion anonymisation never run | Render Background Worker, start `node dist/worker.js`, same env as the API (paid plan) |
+| API on free plan | Cold starts of about 50 s | Upgrade to Starter |
+| Supabase free plan | No point-in-time recovery | Upgrade before real users |
 
 ---
 
-## 6. Suggested Next Phase Workflow for the Team
+## 7. Suggested Next Phase Workflow for the Team
 
 1. Branch naming: `phase-13-<feature>`, e.g. `phase-13-realtime-messaging`.
 2. Read `docs/BUILD_SPEC.md`, `docs/REQUIREMENTS_MATRIX.md`, `docs/DECISIONS.md`.
