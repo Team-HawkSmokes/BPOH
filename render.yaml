@@ -21,9 +21,17 @@ envVarGroups:
         generateValue: true
       - key: WEB_URL # https://<your-vercel-domain>
         sync: false
-      - key: EMAIL_PROVIDER
-        value: resend
-      - key: RESEND_API_KEY
+      - key: EMAIL_PROVIDER # smtp (any provider, e.g. Gmail app password) or resend
+        value: smtp
+      - key: SMTP_HOST # e.g. smtp.gmail.com
+        sync: false
+      - key: SMTP_PORT # 465 with SMTP_SECURE=true, or 587
+        value: 465
+      - key: SMTP_SECURE
+        value: true
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
         sync: false
       - key: EMAIL_FROM
         sync: false
