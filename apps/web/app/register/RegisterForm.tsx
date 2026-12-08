@@ -34,7 +34,7 @@ export function RegisterForm() {
     try {
       const result = await api<{ message: string }>('auth/register', {
         method: 'POST',
-        body: { fullName, email, password, role, acceptPrivacy: true },
+        body: { fullName, email, password, role, privacyConsent: true },
       })
       setDone(result.message)
     } catch (err) {
