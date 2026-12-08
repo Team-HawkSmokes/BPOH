@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { StatusChip } from '@/components/ui/StatusChip'
 import { serverApi } from '@/lib/server-api'
-import { formatDate } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 import { ApplicantActions } from './ApplicantActions'
 
 export const metadata: Metadata = { title: 'Applicant' }
@@ -20,7 +20,7 @@ type Snapshot = {
   locationCountry?: string
   skills?: string[]
   tools?: string[]
-  languages?: Array<{ code: string; proficiency?: string; minProficiency?: string }>
+  languages?: Array<{ code: string; proficiency: string }>
   completeness?: number
 }
 
@@ -129,7 +129,7 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
                 <div className="badge-row">
                   {languages.map((language) => (
                     <Badge key={language.code}>
-                      {language.code.toUpperCase()} · {language.proficiency ?? language.minProficiency ?? 'B2'}
+                      {language.code.toUpperCase()} · {language.proficiency}
                     </Badge>
                   ))}
                 </div>

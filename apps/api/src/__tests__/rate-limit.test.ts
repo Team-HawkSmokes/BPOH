@@ -44,6 +44,33 @@ describe('auth rate limiter (10/min/IP)', () => {
   })
 })
 
+describe('session-only auth routes', () => {
+  it('does not count GET /auth/me (called on every page render) and still limits credential endpoints', async () => {
+    const app = buildApp()
+    const ip = '203.0.113.40'
+    for (let i = 0; i < 15; i++) {
+      expect((await request(app).get('/api/v1/auth/me').set('X-Forwarded-For', ip)).status, `me ${i}`).toBe(401)
+    }
+    for (let i = 0; i < 10; i++) {
+      expect((await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})).status).toBe(400)
+    }
+    expect((await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})).status).toBe(429)
+    // Other methods and paths under /auth/me stay limited.
+    expect((await request(app).post('/api/v1/auth/me').set('X-Forwarded-For', ip)).status).toBe(429)
+    expect((await request(app).get('/api/v1/auth/me').set('X-Forwarded-For', ip)).status).toBe(401)
+  })
+
+  it('lets a signed-in user sign out after the address used up its sign-in budget', async () => {
+    const app = buildApp()
+    const ip = '203.0.113.41'
+    for (let i = 0; i < 10; i++) await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})
+    expect((await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})).status).toBe(429)
+    // Unauthenticated: rejected by the route itself (401), not by the limiter.
+    expect((await request(app).post('/api/v1/auth/logout').set('X-Forwarded-For', ip)).status).toBe(401)
+    expect((await request(app).post('/api/v1/auth/logout-all').set('X-Forwarded-For', ip)).status).toBe(401)
+  })
+})
+
 describe('user-keyed limiters', () => {
   function appWith(limit: number) {
     const app = express()

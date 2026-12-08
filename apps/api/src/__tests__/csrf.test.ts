@@ -38,6 +38,15 @@ describe('GET /api/v1/csrf', () => {
     expect(cookie).not.toMatch(/HttpOnly/i)
   })
 
+  it('marks the cookie Secure only when the browser used https (proxy-reported scheme)', async () => {
+    const plain = await request(app).get('/api/v1/csrf').set('X-Forwarded-Proto', 'http')
+    const tls = await request(app).get('/api/v1/csrf').set('X-Forwarded-Proto', 'https')
+    const cookieOf = (res: request.Response) =>
+      ([] as string[]).concat(res.headers['set-cookie'] ?? []).find((v) => v.startsWith(`${CSRF_COOKIE}=`)) ?? ''
+    expect(cookieOf(plain)).not.toMatch(/; ?Secure/i)
+    expect(cookieOf(tls)).toMatch(/; ?Secure/i)
+  })
+
   it('returns the existing valid token instead of rotating it', async () => {
     const { csrfToken } = await getCsrf()
     const res = await request(app).get('/api/v1/csrf').set('Cookie', `${CSRF_COOKIE}=${csrfToken}`)

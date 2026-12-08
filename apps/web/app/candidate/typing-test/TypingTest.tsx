@@ -6,7 +6,8 @@ import { api, messageOf } from '@/lib/api'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
-import { useApi, formatDate } from '@/lib/use-api'
+import { useApi } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 
 type Attempt = {
   attemptId: string

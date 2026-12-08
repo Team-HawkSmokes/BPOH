@@ -42,15 +42,21 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     `c.verification_status = 'verified'`,
   ]
 
+  /**
+   * Builds the WHERE clauses for a job search. Every request value goes into `params` and is
+   * referenced by a `$n` placeholder; nothing from the request is ever spliced into the SQL text.
+   * Returns the placeholder of the search text so ORDER BY can rank by the same parameter.
+   */
   function filterClauses(query: Partial<JobListQuery>, params: unknown[]) {
     const where: string[] = []
     const add = (value: unknown) => {
       params.push(value)
       return `$${params.length}`
     }
+    let searchParam: string | undefined
     if (query.q) {
-      const p = add(query.q)
-      where.push(`j.search @@ websearch_to_tsquery('english', ${p})`)
+      searchParam = add(query.q)
+      where.push(`j.search @@ websearch_to_tsquery('english', ${searchParam})`)
     }
     if (query.process?.length) where.push(`j.process_type = any(${add(query.process)}::public.process_type[])`)
     if (query.mode?.length) where.push(`j.work_mode = any(${add(query.mode)}::public.work_mode[])`)
@@ -68,8 +74,9 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     if (query.timezone) where.push(`j.timezone = ${add(query.timezone)}`)
     if (query.shift) {
       const placement = PLACEMENTS[query.shift]!
-      const start = add(placement.start)
-      const end = add(placement.end)
+      // Typed placeholders: untyped parameters compared with each other would be resolved as text.
+      const start = `${add(placement.start)}::int`
+      const end = `${add(placement.end)}::int`
       // A shift belongs to a placement when its start hour falls in the placement window.
       where.push(
         `j.shift_start is not null and (
@@ -85,15 +92,15 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     if (query.updatedWithin !== undefined) {
       where.push(`j.updated_at > now() - (${add(query.updatedWithin)} || ' days')::interval`)
     }
-    return where
+    return { where, searchParam }
   }
 
-  function orderBy(query: Partial<JobListQuery>) {
+  function orderBy(query: Partial<JobListQuery>, searchParam: string | undefined) {
     if (query.sort === 'newest') return 'j.published_at desc nulls last, j.created_at desc'
     if (query.sort === 'salary') return 'greatest(coalesce(j.salary_max, 0), coalesce(j.salary_min, 0)) desc nulls last, j.published_at desc'
     if (query.sort === 'timezone') return 'j.timezone asc nulls last, j.published_at desc'
-    if (query.q) {
-      return `ts_rank(j.search, websearch_to_tsquery('english', ${JSON.stringify(query.q)})) desc, j.published_at desc`
+    if (searchParam) {
+      return `ts_rank(j.search, websearch_to_tsquery('english', ${searchParam})) desc, j.published_at desc`
     }
     return 'j.published_at desc nulls last, j.created_at desc'
   }
@@ -184,15 +191,16 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     async (req, res) => {
       const query = validated(req, 'query', jobListQuerySchema)
       const params: unknown[] = []
-      const where = [...publicJobWhere, ...filterClauses(query, params)]
-      const whereSql = where.join(' and ')
-      const { limit, offset } = { limit: query.pageSize, offset: (query.page - 1) * query.pageSize }
+      const filters = filterClauses(query, params)
+      const whereSql = [...publicJobWhere, ...filters.where].join(' and ')
+      const pageParams = [...params, query.pageSize, (query.page - 1) * query.pageSize]
 
       const [jobs, count, facets, languageRows, toolRows] = await Promise.all([
         deps.pool.query<JobRow>(
           `select ${JOB_COLUMNS} from public.jobs j join public.companies c on c.id = j.company_id
-           where ${whereSql} order by ${orderBy(query)} limit ${limit} offset ${offset}`,
-          params,
+           where ${whereSql} order by ${orderBy(query, filters.searchParam)}
+           limit $${params.length + 1} offset $${params.length + 2}`,
+          pageParams,
         ),
         deps.pool.query<{ count: string }>(
           `select count(*) from public.jobs j join public.companies c on c.id = j.company_id where ${whereSql}`,
@@ -374,15 +382,20 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
           [company.id],
         ),
         deps.pool.query<{ rating: string; count: string; distribution: Record<string, number> }>(
-          `select coalesce(round(avg((payment_reliability + training + management) / 3.0), 2), 0)::text as rating,
-                  count(*)::text as count,
-                  coalesce(jsonb_object_agg(bucket, n), '{}') as distribution
-           from (
-             select width_bucket((payment_reliability + training + management) / 3.0, 0.5, 5.5, 5) as b,
-                    round((payment_reliability + training + management) / 3.0)::text as bucket, count(*)::int as n
+          // One score per published review (the mean of its three ratings), then the overall mean,
+          // the review count and a 1-5 star distribution of the rounded scores.
+          `with scored as (
+             select (payment_reliability + training + management) / 3.0 as score
              from public.reviews where company_id = $1 and status = 'published'
-             group by 1,2
-           ) d`,
+           )
+           select coalesce(round(avg(score), 2), 0)::text as rating,
+                  count(*)::text as count,
+                  coalesce(
+                    (select jsonb_object_agg(bucket, n)
+                     from (select round(score)::int::text as bucket, count(*)::int as n from scored group by 1) d),
+                    '{}'::jsonb
+                  ) as distribution
+           from scored`,
           [company.id],
         ),
       ])

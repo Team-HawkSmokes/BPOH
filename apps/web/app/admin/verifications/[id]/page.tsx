@@ -6,7 +6,7 @@ import { WorkspacePage } from '@/components/workspace/WorkspacePage'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { serverApi } from '@/lib/server-api'
-import { formatDate } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 import { VerificationDecision } from './VerificationDecision'
 
 export const metadata: Metadata = { title: 'Verification review' }

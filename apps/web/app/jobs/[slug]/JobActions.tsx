@@ -48,8 +48,11 @@ export function JobActions(props: Props) {
         {apply}
         {props.candidate ? <SaveJobButton jobId={props.jobId} initialSaved={props.saved} /> : null}
         <p className="small-text" style={{ color: 'var(--color-control-line)', marginTop: 4 }}>
-          Never pay a fee to apply. <Link href="/safety#report" style={{ color: 'var(--color-lime)' }}>Report this job</Link> if
-          anyone asks for money.
+          Never pay a fee to apply.{' '}
+          <Link href="/safety#report" className="inline-link" style={{ color: 'var(--color-lime)' }}>
+            Report this job
+          </Link>{' '}
+          if anyone asks for money.
         </p>
       </div>
       {props.candidate && !props.hasApplied ? (

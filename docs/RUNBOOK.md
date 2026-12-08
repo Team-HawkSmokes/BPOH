@@ -77,6 +77,7 @@ docker compose up --build
 
 1. Deploy `apps/web` to Vercel (recommended) or build `apps/web/Dockerfile` for a container host.
 2. Set `API_URL` to the API's private URL and `NEXT_PUBLIC_SITE_URL` to the public origin. Rebuild after changing a `NEXT_PUBLIC_*` value (it is baked into the bundle).
+   Set `TRUST_PROXY_HEADERS=true` on Vercel or behind a proxy that overwrites `X-Forwarded-For`/`X-Real-IP`, so the API's per-IP sign-in limit and lockout count each visitor. Leave it unset when the web server is reachable directly (clients could otherwise choose their own address).
 3. Verify the security headers on the deployed origin:
 
 ```bash
@@ -146,7 +147,7 @@ pnpm e2e:install   # once per machine
 pnpm e2e
 ```
 
-It covers public search/detail/JSON-LD, a candidate apply, the employer view of that applicant, role dashboards, and axe scans on core public pages at 375 and 1440. CI runs the same suite in the `e2e` job and uploads the report on failure. Set `E2E_BASE_URL` to run against a deployed staging environment instead of local servers.
+It covers public search/detail/JSON-LD, titles, a candidate apply, the employer view of that applicant, session state on public pages (header, job match, silent refresh), role dashboards, and axe scans on core public pages at 375 and 1440. Each test runs in desktop Chromium and mobile WebKit; `pnpm e2e:install` installs both. Playwright starts the built API (`node dist/server.js`) and the Next.js standalone server through `apps/web/scripts/start-standalone.mjs`, which copies `.next/static` and `public/` next to `server.js`, loads `apps/web/.env.local` if present and listens on `localhost:3000` (`WEB_HOST`/`PORT` override). `next start` is not used because it does not support `output: 'standalone'`. On Windows the script also repairs package links that Next.js writes as file symlinks in the standalone folder. CI runs the same suite in the `e2e` job and uploads the report on failure. Set `E2E_BASE_URL` to run against a deployed staging environment instead of local servers.
 
 ## 11. Rollback
 

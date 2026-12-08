@@ -10,7 +10,10 @@ import type { Proficiency } from './enums'
  * summer week, so DST changes and shifts that cross midnight are handled without a date library.
  */
 
+/** A language the candidate speaks (candidate profile `languages`). */
 export type MatchLanguage = { code: string; proficiency: Proficiency }
+/** A language the job requires, with the minimum level (job `requiredLanguages`, see requiredLanguageSchema). */
+export type MatchRequiredLanguage = { code: string; minProficiency: Proficiency }
 
 export type MatchCandidate = {
   languages?: MatchLanguage[] | null
@@ -21,7 +24,7 @@ export type MatchCandidate = {
 }
 
 export type MatchJob = {
-  requiredLanguages?: MatchLanguage[] | null
+  requiredLanguages?: MatchRequiredLanguage[] | null
   tools?: string[] | null
   requirements?: string[] | null
   timezone?: string | null
@@ -195,14 +198,19 @@ export function timezoneOverlapPercent(
 // Scoring ----------------------------------------------------------------------------------------
 
 export function compatibilityScore(candidate: MatchCandidate, job: MatchJob): CompatibilityBreakdown {
-  const required = (job.requiredLanguages ?? []).filter((l) => normaliseLanguage(l.code))
+  // Entries without a known level are ignored rather than turning the score into NaN.
+  const required = (job.requiredLanguages ?? []).filter(
+    (l) => normaliseLanguage(l.code) && PROFICIENCY_RANK[l.minProficiency] !== undefined,
+  )
   const languages = required.map((req) => {
-    const match = (candidate.languages ?? []).find((l) => normaliseLanguage(l.code) === normaliseLanguage(req.code))
+    const match = (candidate.languages ?? []).find(
+      (l) => normaliseLanguage(l.code) === normaliseLanguage(req.code) && PROFICIENCY_RANK[l.proficiency] !== undefined,
+    )
     return {
       code: req.code,
-      required: req.proficiency,
+      required: req.minProficiency,
       candidate: match?.proficiency ?? null,
-      met: Boolean(match && PROFICIENCY_RANK[match.proficiency] >= PROFICIENCY_RANK[req.proficiency]),
+      met: Boolean(match && PROFICIENCY_RANK[match.proficiency] >= PROFICIENCY_RANK[req.minProficiency]),
     }
   })
   const languagePoints =

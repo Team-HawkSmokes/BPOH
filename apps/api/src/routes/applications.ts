@@ -194,7 +194,7 @@ export function applicationsRouter(registry: OpenApiRegistry, auth: AuthMiddlewa
       let filter = ''
       if (status && status !== 'all' && status !== 'active') {
         params.push(status)
-        filter = ` and a.status = $2`
+        filter = ` and a.status::text = $2`
       }
       if (status === 'active') filter = ` and a.status not in ('rejected','withdrawn','hired')`
       const { rows } = await deps.pool.query<ApplicationRow>(

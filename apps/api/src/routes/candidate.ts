@@ -16,6 +16,7 @@ import {
   resumeUploadRequestSchema,
   resumeUploadResponseSchema,
   savedSearchInputSchema,
+  savedSearchPatchSchema,
   savedSearchSchema,
   workspaceUpdateSchema,
 } from '@remotebpo/shared'
@@ -563,13 +564,13 @@ export function candidateRouter(registry: OpenApiRegistry, auth: AuthMiddleware,
       summary: 'Update a saved search',
       tags: ['Candidate'],
       auth: true,
-      request: { params: z.object({ id: z.uuid() }), body: savedSearchInputSchema.partial() },
+      request: { params: z.object({ id: z.uuid() }), body: savedSearchPatchSchema },
       responses: { 200: { description: 'Updated', schema: savedSearchSchema } },
     },
     ...candidate,
     async (req, res) => {
       const { id } = req.valid!.params as { id: string }
-      const body = req.valid!.body as Partial<z.infer<typeof savedSearchInputSchema>>
+      const body = req.valid!.body as z.infer<typeof savedSearchPatchSchema>
       const { rows } = await deps.pool.query(
         `update public.saved_searches set
            name = coalesce($3, name), filters = coalesce($4::jsonb, filters),

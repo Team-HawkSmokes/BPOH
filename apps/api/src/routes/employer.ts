@@ -132,7 +132,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
           throw new AppError(403, 'forbidden', 'Only the company owner can edit the company profile.')
         }
         const { rows } = await deps.pool.query<CompanyRow>(
-          `update public.companies set name = $2, description = $3, website = $4, industries = $5,
+          `update public.companies as c set name = $2, description = $3, website = $4, industries = $5,
              size = $6, hq_country = $7 where id = $1 returning ${COMPANY_COLUMNS}`,
           [
             existing.id,
@@ -149,7 +149,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
       for (let attempt = 0; attempt < 5; attempt += 1) {
         try {
           const { rows } = await deps.pool.query<CompanyRow>(
-            `insert into public.companies (owner_id, name, slug, description, website, industries, size, hq_country)
+            `insert into public.companies as c (owner_id, name, slug, description, website, industries, size, hq_country)
              values ($1,$2,$3,$4,$5,$6,$7,$8) returning ${COMPANY_COLUMNS}`,
             [
               userId,
@@ -227,7 +227,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
         throw new AppError(400, 'invalid_file', 'Upload a PNG, JPG or WebP image.')
       }
       const { rows } = await deps.pool.query<CompanyRow>(
-        `update public.companies set logo_path = $2 where id = $1 returning ${COMPANY_COLUMNS}`,
+        `update public.companies as c set logo_path = $2 where id = $1 returning ${COMPANY_COLUMNS}`,
         [company.id, path],
       )
       res.json(toCompany(rows[0]!, await openJobCount(company.id)))
@@ -394,7 +394,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
       const where = ['j.company_id = $1']
       if (query.status && query.status !== 'all') {
         params.push(query.status)
-        where.push(`j.status = $${params.length}`)
+        where.push(`j.status::text = $${params.length}`)
       }
       if (query.q) {
         params.push(`%${query.q}%`)
@@ -407,7 +407,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
         [...params, query.pageSize, (query.page - 1) * query.pageSize],
       )
       const { rows: count } = await deps.pool.query<{ count: string }>(
-        `select count(*) from public.jobs j where ${where.join(' and ').replace(/\$(\d+)/g, (m) => m)}`,
+        `select count(*) from public.jobs j where ${where.join(' and ')}`,
         params,
       )
       res.json({ jobs: rows.map(rowToJob), total: Number(count[0]?.count ?? 0) })
@@ -639,10 +639,11 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
       try {
         await withActor(deps.pool, req.auth!.userId, async (client) => {
           await client.query(
-            `update public.jobs set status = $2,
-               published_at = case when $2 = 'published' then coalesce(published_at, now()) else published_at end,
-               expires_at = case when $2 = 'published' then coalesce($3::timestamptz, now() + interval '30 days') else expires_at end,
-               closed_at = case when $2 = 'closed' then now() else null end
+            `update public.jobs set status = $2::public.job_status,
+               published_at = case when $2::public.job_status = 'published' then coalesce(published_at, now()) else published_at end,
+               expires_at = case when $2::public.job_status = 'published'
+                 then coalesce($3::timestamptz, now() + interval '30 days') else expires_at end,
+               closed_at = case when $2::public.job_status = 'closed' then now() else null end
              where id = $1`,
             [job.id, nextStatus, action === 'publish' ? (expiresAt ?? null) : null],
           )
@@ -716,7 +717,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
       }
       if (query.status && query.status !== 'all' && !query.status.startsWith('group:')) {
         params.push(query.status)
-        where.push(`a.status = $${params.length}`)
+        where.push(`a.status::text = $${params.length}`)
       }
       if (query.status === 'group:active') where.push(`a.status not in ('rejected','withdrawn','hired')`)
       if (query.q) {

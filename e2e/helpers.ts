@@ -16,8 +16,29 @@ export async function signIn(page: Page, email: string, password = SEED_PASSWORD
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
+/**
+ * Opens the header menu on small screens (no-op on desktop). The menu is client-side, so a tap that
+ * lands before the page has hydrated does nothing: keep tapping until the menu reports it is open.
+ */
+export async function openMobileMenu(page: Page) {
+  const open = page.getByRole('button', { name: 'Open menu' })
+  if (!(await open.isVisible())) return
+  await expect(async () => {
+    if (await open.isVisible()) await open.click()
+    await expect(page.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true', { timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 export async function signInAs(page: Page, role: keyof typeof SEED_USERS) {
   await signIn(page, SEED_USERS[role])
   const home = { candidate: '/candidate/dashboard', employer: '/employer/dashboard', admin: '/admin/overview' } as const
-  await expect(page).toHaveURL(new RegExp(home[role].replace('/', '\\/')))
+  await expect(page).toHaveURL(new RegExp(`${home[role]}(\\?|$)`))
+}
+
+/** Roles whose signed-in state auth.setup.ts saves for reuse. */
+export const SAVED_SESSION_ROLES = ['candidate', 'employer'] as const
+
+/** Saved browser state for a seeded role, written by auth.setup.ts. */
+export function sessionFile(role: (typeof SAVED_SESSION_ROLES)[number]) {
+  return `e2e/.auth/${role}.json`
 }

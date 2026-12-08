@@ -97,13 +97,13 @@ Requests that use a Bearer header, or that carry no session cookie, are not cook
 
 | Scope | Limit | Key |
 |---|---|---|
-| Everything under `/api/v1/auth` | 10 per minute | IP |
+| Everything under `/api/v1/auth` except `GET /me`, `POST /logout` and `POST /logout-all` (session-only) | 10 per minute | IP |
 | Apply | 20 per hour | user |
 | Messaging | 60 per minute | user |
 | Reports | 10 per hour | user |
 | Uploads | 20 per hour | user |
 
-Responses include the IETF `RateLimit` and `RateLimit-Policy` headers. A request over the limit gets 429 `rate_limited` and a `Retry-After` header. The API trusts one proxy hop for the client IP.
+Responses include the IETF `RateLimit` and `RateLimit-Policy` headers. A request over the limit gets 429 `rate_limited` and a `Retry-After` header. The API trusts one proxy hop for the client IP. The web server forwards the visitor's address only when `TRUST_PROXY_HEADERS=true`; otherwise all browser traffic counts as the web server's address.
 
 ## System endpoints
 

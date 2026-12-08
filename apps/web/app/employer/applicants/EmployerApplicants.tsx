@@ -13,13 +13,14 @@ import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { StatusChip } from '@/components/ui/StatusChip'
 import { Tabs } from '@/components/ui/Tabs'
-import { useApi, timeAgo, formatDate } from '@/lib/use-api'
+import { useApi } from '@/lib/use-api'
+import { timeAgo, formatDate } from '@/lib/format'
 
 type Snapshot = {
   fullName?: string
   headline?: string
   skills?: string[]
-  languages?: Array<{ code: string; proficiency?: string; minProficiency?: string }>
+  languages?: Array<{ code: string; proficiency: string }>
   locationCity?: string
   locationCountry?: string
 }

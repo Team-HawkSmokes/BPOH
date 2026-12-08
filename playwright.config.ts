@@ -5,12 +5,15 @@ import { defineConfig, devices } from '@playwright/test'
  *
  *   pnpm db:start && pnpm db:reset
  *   pnpm build
- *   pnpm e2e:install     # once per machine
+ *   pnpm e2e:install     # once per machine: Chromium (desktop) and WebKit (mobile)
  *   pnpm e2e
  *
  * Set E2E_BASE_URL to use an already-running deployment instead of starting local servers.
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000'
+
+/** A documentation-range (RFC 5737) client address, standing in for the proxy's X-Real-IP. */
+const clientAddress = (n: number) => ({ 'x-real-ip': `198.51.100.${n}` })
 
 export default defineConfig({
   testDir: './e2e',
@@ -27,8 +30,12 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['iPhone 13'] } },
+    // Signs each seeded role in once; the other projects reuse the saved sessions (e2e/.auth).
+    // Each project presents its own client address (see TRUST_PROXY_HEADERS below), so the API's
+    // 10/min/IP sign-in limit applies per project rather than to the whole run.
+    { name: 'setup', testMatch: /auth.setup.ts/, use: { ...devices['Desktop Chrome'], extraHTTPHeaders: clientAddress(1) } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], extraHTTPHeaders: clientAddress(2) }, dependencies: ['setup'] },
+    { name: 'mobile', use: { ...devices['iPhone 13'], extraHTTPHeaders: clientAddress(3) }, dependencies: ['setup'] },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
@@ -40,8 +47,11 @@ export default defineConfig({
           timeout: 90_000,
         },
         {
+          // The standalone server, as deployed (apps/web/scripts/start-standalone.mjs).
           command: 'pnpm --filter @remotebpo/web start',
           url: 'http://localhost:3000',
+          // The test runner plays the role of the proxy that sets X-Real-IP.
+          env: { TRUST_PROXY_HEADERS: 'true' },
           reuseExistingServer: !process.env.CI,
           timeout: 90_000,
         },

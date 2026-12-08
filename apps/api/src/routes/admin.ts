@@ -88,7 +88,7 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       const where: string[] = []
       if (query.status && query.status !== 'all') {
         params.push(query.status)
-        where.push(`v.status = $${params.length}`)
+        where.push(`v.status::text = $${params.length}`)
       }
       if (query.q) {
         params.push(`%${query.q}%`)
@@ -207,13 +207,13 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       try {
         await client.query('begin')
         await client.query(
-          `update public.company_verifications set status = $2, reviewer_id = $3, decision_reason = $4,
-             reviewed_at = now() where id = $1`,
+          `update public.company_verifications set status = $2::public.verification_status, reviewer_id = $3,
+             decision_reason = $4, reviewed_at = now() where id = $1`,
           [verification.id, status, req.auth!.userId, reason || null],
         )
         await client.query(
-          `update public.companies set verification_status = $2,
-             verified_at = case when $2 = 'verified' then now() else null end where id = $1`,
+          `update public.companies set verification_status = $2::public.verification_status,
+             verified_at = case when $2::public.verification_status = 'verified' then now() else null end where id = $1`,
           [verification.company_id, status],
         )
         await client.query('commit')
@@ -273,7 +273,7 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       const where: string[] = []
       if (query.status && query.status !== 'all') {
         params.push(query.status)
-        where.push(`j.status = $${params.length}`)
+        where.push(`j.status::text = $${params.length}`)
       }
       if (query.q) {
         params.push(`%${query.q}%`)
@@ -388,7 +388,7 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       const where: string[] = []
       if (query.status && query.status !== 'all') {
         params.push(query.status)
-        where.push(`r.status = $${params.length}`)
+        where.push(`r.status::text = $${params.length}`)
       }
       if (query.q) {
         params.push(`%${query.q}%`)
@@ -466,7 +466,7 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       const where: string[] = []
       if (query.status && query.status !== 'all') {
         params.push(query.status)
-        where.push(`r.status = $${params.length}`)
+        where.push(`r.status::text = $${params.length}`)
       }
       if (query.q) {
         params.push(`%${query.q}%`)
@@ -641,7 +641,7 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       const where: string[] = []
       if (query.status && query.status !== 'all') {
         params.push(query.status)
-        where.push(`p.status = $${params.length}`)
+        where.push(`p.status::text = $${params.length}`)
       }
       if (query.q) {
         params.push(`%${query.q}%`)

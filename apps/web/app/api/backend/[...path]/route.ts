@@ -1,5 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import { forwardedHeaders, isHttps } from '@/lib/forwarding'
+import { clearSessionCookies, writeSessionCookies } from '@/lib/session-cookies'
 
 /**
  * Same-origin proxy between the browser and the Express API.
@@ -12,22 +14,10 @@ import { NextResponse } from 'next/server'
  */
 
 const API_URL = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/+$/, '')
-const ACCESS_COOKIE = 'rb_access'
-const REFRESH_COOKIE = 'rb_refresh'
-const REFRESH_MAX_AGE = 60 * 60 * 24 * 30
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-function cookieOptions() {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
-    path: '/',
-  }
-}
 
 type Json = Record<string, unknown>
 
@@ -49,6 +39,8 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ path: st
 
 async function proxy(req: NextRequest, params: { path: string[] }) {
   const path = params.path.join('/')
+  // Signing out clears the session cookies whatever the API answers (204, or 401 for a dead session).
+  const signingOut = path === 'auth/logout' || path === 'auth/logout-all'
   const url = new URL(`${API_URL}/api/v1/${path}`)
   req.nextUrl.searchParams.forEach((value, key) => url.searchParams.set(key, value))
 
@@ -63,6 +55,9 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
   if (cookie) headers.set('cookie', cookie)
   const csrf = req.cookies.get('rb_csrf')?.value
   if (csrf) headers.set('x-csrf-token', csrf)
+  // The API sees the browser's address (per-IP limits and lockout) and scheme (Secure cookies).
+  const secure = isHttps(req.headers, req.url)
+  for (const [name, value] of Object.entries(forwardedHeaders(req.headers, req.url))) headers.set(name, value)
 
   const method = req.method.toUpperCase()
   const body = SAFE.has(method) ? undefined : await req.text()
@@ -93,6 +88,7 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
 
   if (upstream.status === 204) {
     const res = new NextResponse(null, { status: 204, headers: responseHeaders })
+    if (signingOut) clearSessionCookies(res.cookies, secure)
     return res
   }
 
@@ -130,22 +126,13 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
     | null
     | undefined
   if (session?.accessToken && session.refreshToken) {
-    res.cookies.set(ACCESS_COOKIE, session.accessToken, {
-      ...cookieOptions(),
-      maxAge: Math.max(60, (session.expiresAt ?? 0) - Math.floor(Date.now() / 1000)),
-    })
-    res.cookies.set(REFRESH_COOKIE, session.refreshToken, { ...cookieOptions(), maxAge: REFRESH_MAX_AGE })
+    writeSessionCookies(res.cookies, { ...session, accessToken: session.accessToken, refreshToken: session.refreshToken }, secure)
   }
 
   if (payload.session !== undefined) {
     delete payload.session
   }
-  if (path === 'auth/logout' || path === 'auth/logout-all' || upstream.status === 401) {
-    if (path.startsWith('auth/logout')) {
-      res.cookies.set(ACCESS_COOKIE, '', { ...cookieOptions(), maxAge: 0 })
-      res.cookies.set(REFRESH_COOKIE, '', { ...cookieOptions(), maxAge: 0 })
-    }
-  }
+  if (signingOut) clearSessionCookies(res.cookies, secure)
 
   if (typeof data !== 'string' && payload.session === undefined) {
     const encoded = JSON.stringify(payload)

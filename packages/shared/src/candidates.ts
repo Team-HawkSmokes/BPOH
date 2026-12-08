@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { patchOf } from './patch'
 import { proficiencySchema, processTypeSchema, type Proficiency } from './enums'
 import { weeklyAvailabilitySchema, type WeeklyAvailability } from './availability'
 import { sanitizePlainText } from './text'
@@ -89,7 +90,7 @@ export const candidateProfileUpdateSchema = z.object({
 export type CandidateProfileUpdate = z.infer<typeof candidateProfileUpdateSchema>
 
 /** Partial update used by onboarding autosave (PATCH /candidate/profile). */
-export const candidateProfilePatchSchema = candidateProfileUpdateSchema.partial()
+export const candidateProfilePatchSchema = patchOf(candidateProfileUpdateSchema)
 export type CandidateProfilePatch = z.infer<typeof candidateProfilePatchSchema>
 
 export const availabilityUpdateSchema = z.object({ availability: weeklyAvailabilitySchema })

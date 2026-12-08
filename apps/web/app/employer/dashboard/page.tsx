@@ -8,7 +8,7 @@ import { MetricCard } from '@/components/ui/MetricCard'
 import { EmptyState } from '@/components/ui/States'
 import { StatusChip } from '@/components/ui/StatusChip'
 import { serverApi } from '@/lib/server-api'
-import { formatDate } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 import type { ApplicationStatus } from '@remotebpo/shared'
 
 export const metadata: Metadata = { title: 'Employer dashboard' }

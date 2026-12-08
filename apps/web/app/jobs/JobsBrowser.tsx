@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { usePreHydrationValue } from '@/lib/use-pre-hydration-value'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Search, SlidersHorizontal } from 'lucide-react'
 import {
@@ -88,6 +89,8 @@ export function JobsBrowser({ isCandidate }: { isCandidate: boolean }) {
     setSalary({ min: '', max: '' })
     push(next)
   }
+
+  const searchRef = usePreHydrationValue<HTMLInputElement>(search, (e) => setSearch(e.target.value), undefined)
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -192,7 +195,9 @@ export function JobsBrowser({ isCandidate }: { isCandidate: boolean }) {
           Search jobs
         </label>
         <input
+          ref={searchRef}
           id="job-search"
+          name="q"
           type="search"
           placeholder="Search role, skill or tool (for example: Zendesk, Spanish, back office)"
           value={search}

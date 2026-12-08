@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import { isIP } from 'node:net'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
-import express, { Router, type Express } from 'express'
+import express, { Router, type Express, type Request } from 'express'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
 import { healthResponseSchema, notReadyResponseSchema, readyResponseSchema } from '@remotebpo/shared'
@@ -53,6 +54,14 @@ export function createApp(config: Config, logger: Logger, options: CreateAppOpti
   app.disable('x-powered-by')
   // One proxy hop (the platform load balancer) so req.ip, and the per-IP rate limits, see the client.
   app.set('trust proxy', 1)
+  // req.ip comes from X-Forwarded-For verbatim, and it is stored in `inet` columns (lockout, audit).
+  // A header that is not a list of IP addresses is ignored so req.ip falls back to the socket peer.
+  app.use((req, _res, next) => {
+    const forwarded = req.headers['x-forwarded-for']
+    const hops = (Array.isArray(forwarded) ? forwarded.join(',') : (forwarded ?? '')).split(',').map((h) => h.trim())
+    if (forwarded !== undefined && hops.some((hop) => isIP(hop) === 0)) delete req.headers['x-forwarded-for']
+    next()
+  })
 
   app.use(helmet())
   // Logger first so every later middleware (including CORS rejections) has req.log and a request id.
@@ -119,10 +128,16 @@ export function createApp(config: Config, logger: Logger, options: CreateAppOpti
   const auth = createAuthMiddleware({ verifyToken: options.verifyToken, findProfile: options.findProfile })
   const v1 = Router()
   v1.use(docsRouter(registry, { apiUrl: config.apiUrl, secure: config.cookieSecure }))
-  v1.use(csrfRouter(registry, { secret: config.cookieSecret, secureCookies: config.cookieSecure }))
+  v1.use(csrfRouter(registry, { secret: config.cookieSecret }))
   // Every state-changing request below this line that is authenticated by cookie needs a CSRF token.
   v1.use(csrfProtection(config.cookieSecret))
-  v1.use('/auth', createRateLimiter({ ...rateLimitPresets.auth, limit: options.authRateLimit ?? rateLimitPresets.auth.limit }))
+  // Credential endpoints are limited per client IP. Routes that only act on the caller's existing
+  // session are exempt (they still require it): GET /auth/me runs on every page render, and signing
+  // out must work even when others behind the same address have used up the sign-in budget.
+  const authLimiter = createRateLimiter({ ...rateLimitPresets.auth, limit: options.authRateLimit ?? rateLimitPresets.auth.limit })
+  const sessionOnly = (req: Request) =>
+    (req.method === 'GET' && req.path === '/me') || (req.method === 'POST' && (req.path === '/logout' || req.path === '/logout-all'))
+  v1.use('/auth', (req, res, next) => (sessionOnly(req) ? next() : authLimiter(req, res, next)))
   v1.use('/auth', authRouter(registry, auth, options.authRoutes, { cookieSecret: config.cookieSecret, webUrl: config.webUrl }))
 
   if (options.features) {

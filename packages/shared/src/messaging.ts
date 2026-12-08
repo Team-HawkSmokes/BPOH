@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { patchOf } from './patch'
 import { sanitizePlainText } from './text'
 
 /** Messaging and notification contracts (BUILD_SPEC §7 FR-140..142). */
@@ -131,6 +132,9 @@ export const savedSearchInputSchema = z.object({
   alertFrequency: z.enum(['instant', 'daily', 'weekly', 'off']).default('daily'),
 })
 export type SavedSearchInput = z.infer<typeof savedSearchInputSchema>
+
+/** Partial update (PUT /saved-searches/:id): only the fields the client sent. */
+export const savedSearchPatchSchema = patchOf(savedSearchInputSchema)
 
 export const savedSearchSchema = z.object({
   id: z.uuid(),

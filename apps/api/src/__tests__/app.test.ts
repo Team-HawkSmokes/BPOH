@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import type { Request } from 'express'
@@ -147,4 +148,29 @@ describe('config', () => {
     expect(() => loadConfig({ ...db, SUPABASE_URL: undefined })).toThrow(/SUPABASE_URL/)
     expect(() => loadConfig({ ...db, COOKIE_SECRET: 'short' })).toThrow(/COOKIE_SECRET/)
   })
+})
+
+describe('client IP from X-Forwarded-For', () => {
+  function ipApp() {
+    return buildApp({
+      extend({ app }) {
+        app.get('/it/ip', (req, res) => res.json({ ip: req.ip }))
+      },
+    })
+  }
+
+  it('uses a well-formed forwarded address', async () => {
+    const res = await request(ipApp()).get('/it/ip').set('X-Forwarded-For', '203.0.113.7')
+    expect(res.body.ip).toBe('203.0.113.7')
+  })
+
+  it.each(['10.9.1074.1', "1.2.3.4'; drop table x; --", 'unknown', '203.0.113.7, not-an-ip'])(
+    'ignores a malformed header (%j) instead of passing it to inet columns',
+    async (header) => {
+      const res = await request(ipApp()).get('/it/ip').set('X-Forwarded-For', header)
+      expect(res.status).toBe(200)
+      expect(res.body.ip).not.toContain(header.split(',')[0])
+      expect(isIP(res.body.ip.replace(/^::ffff:/, ''))).not.toBe(0)
+    },
+  )
 })

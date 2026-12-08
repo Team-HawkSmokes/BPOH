@@ -15,7 +15,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: {
     default: 'RemoteBPO Hub: verified remote BPO jobs',
-    template: '%s · RemoteBPO Hub',
+    template: '%s | RemoteBPO Hub',
   },
   description: 'Find verified remote BPO opportunities matched to your language, shift, tools, and remote workspace.',
 }

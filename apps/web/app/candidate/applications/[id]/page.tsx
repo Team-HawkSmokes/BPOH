@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { StatusChip } from '@/components/ui/StatusChip'
 import { serverApi } from '@/lib/server-api'
-import { formatDate } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 import { WithdrawButton } from '../WithdrawButton'
 
 export const metadata: Metadata = { title: 'Application detail' }
@@ -28,7 +28,7 @@ type ApplicationDetail = {
     locationCity?: string
     locationCountry?: string
     skills?: string[]
-    languages?: Array<{ code: string; minProficiency?: string; proficiency?: string }>
+    languages?: Array<{ code: string; proficiency: string }>
     completeness?: number
   } | null
   typingSnapshot: { wpm: number; accuracy: number | null } | null

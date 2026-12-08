@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Field, TextArea } from '@/components/ui/Field'
 import { FileUpload } from '@/components/ui/FileUpload'
-import { useApi, formatDate } from '@/lib/use-api'
+import { useApi } from '@/lib/use-api'
+import { formatDate } from '@/lib/format'
 
 type Document = { path: string; type?: string; name?: string }
 type RiskSignal = { code: string; label: string; severity: 'info' | 'warning' | 'high' }
