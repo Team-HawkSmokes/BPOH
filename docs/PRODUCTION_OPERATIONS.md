@@ -2,7 +2,7 @@
 
 How to run and fix the live deployment. [RUNBOOK.md](RUNBOOK.md) is the general guide; this file is the concrete one for what is deployed now. Costs and limits: [COST_AND_MONITORING.md](COST_AND_MONITORING.md).
 
-Status: 2026-12-08. Owner: Suvethica (DevOps). Update this file when a service, owner or URL changes.
+Status: 2026-12-11. Owner: Suvethica (DevOps). Update this file when a service, owner or URL changes.
 
 ## 1. Where everything lives
 
@@ -10,10 +10,10 @@ Status: 2026-12-08. Owner: Suvethica (DevOps). Update this file when a service, 
 | --- | --- | --- | --- |
 | Database, Auth, Storage | Supabase, org `Team-HawkSmokes`, Singapore, Free | project `remotebpo-hub`, ref `bynanlwunqigbjsfvjem` | Suvethica (Owner), Sachin (Owner) |
 | Web | Vercel, Hobby | `https://bpoh-two.vercel.app` | Dumidu |
-| API | Render, Starter, Singapore (`render.yaml`) | service `remotebpo-api`, URL: to fill in when live | Dumidu |
-| Worker | Render, Starter, Singapore (`render.yaml`) | service `remotebpo-worker` (no URL) | Dumidu |
-| Email | SMTP (`EMAIL_PROVIDER=smtp`) | set in the Render env group `remotebpo-shared` | Dumidu |
-| Uptime | UptimeRobot, Free | monitor "BPOH web" (5 min, email alerts); API `/ready` to add | Suvethica |
+| API | Render, Free | service `bpoh-api`, `https://bpoh-api.onrender.com` | Dumidu |
+| Worker | Not deployed (lead's decision, 2026-12-11: not needed for now) | none | none |
+| Email | Resend (`EMAIL_PROVIDER=resend`), Free, test mode | set in the Render service environment | Dumidu |
+| Uptime | UptimeRobot, Free | monitors "BPOH web" and "BPOH API ready" (`/ready`), 5 min, email alerts | Suvethica |
 | Code and CI | GitHub `Team-HawkSmokes/BPOH` | Actions workflow `CI` | Sachin |
 
 Secrets are never in Git or chat groups. They live in the Render and Vercel dashboards and, for the database owner, in a private file on her laptop (`~/bpoh-supabase-secrets.env`, mode 600).
@@ -22,8 +22,8 @@ Database connection strings:
 
 | Used by | Supabase pooler | Port | Why |
 | --- | --- | --- | --- |
-| API (`remotebpo-api`) | Transaction pooler | 6543 | Many short queries |
-| Worker (`remotebpo-worker`) | **Session pooler** | **5432** | The worker uses `pg_try_advisory_lock`, a session lock that does not hold reliably through the transaction pooler |
+| API (`bpoh-api`) | Transaction pooler | 6543 | Many short queries |
+| Worker (when deployed) | **Session pooler** | **5432** | The worker uses `pg_try_advisory_lock`, a session lock that does not hold reliably through the transaction pooler |
 | Backups, migrations from a laptop | Session pooler | 5432 | `pg_dump` and `psql` need a session |
 
 Direct connections (`db.<ref>.supabase.co`) are IPv6 only on the Free plan, so use the poolers. If the database password contains special characters, URL-encode them in connection strings (`%` becomes `%25`).
@@ -119,25 +119,26 @@ Tested on 2026-12-08 with PostgreSQL 17 on a Supabase-like test database: all ro
 Daily (2 minutes):
 
 - UptimeRobot: all monitors Up.
-- Render: `remotebpo-api` and `remotebpo-worker` Live; no restarts or error bursts in **Logs**.
+- Render: `bpoh-api` Live; no restarts or error bursts in **Logs**.
 - GitHub Actions: last `CI` run on `main` green, except known Playwright issues.
 
 Weekly:
 
 - Supabase **Advisors** (Security and Performance) and **Usage** (database size against 500 MB, storage against 1 GB, egress against 5 GB).
 - Take the weekly backup (section 3).
-- The Free plan pauses a project after 1 week without activity. The UptimeRobot check on the API `/ready` (it runs a database query) keeps it active, so add it as soon as the API URL is known.
+- The Supabase Free plan pauses a project after 1 week without activity. The UptimeRobot check on the API `/ready` (it runs a database query) keeps it active. It also keeps the Render Free API awake (no 15-minute spin-down).
 
 ## 5. When something breaks
 
 | Symptom | Check | Fix |
 | --- | --- | --- |
 | Website down (UptimeRobot "BPOH web" Down) | Vercel → project → Deployments: last deployment failed? | Promote the previous good deployment. Check Vercel status page |
-| Pages load but data is missing or errors | `/ready` on the API; Render logs for `remotebpo-api` | Redeploy the last good commit on Render. Check `API_URL` on Vercel |
+| Pages load but data is missing or errors | `/ready` on the API; Render logs for `bpoh-api` | Redeploy the last good commit on Render. Check `API_URL` on Vercel |
+| API slow on the first request (about 1 minute) | UptimeRobot "BPOH API ready": was it paused or down? | Render Free spins down after 15 minutes idle. Keep the UptimeRobot monitor running |
 | API `/ready` returns 503 | Supabase dashboard: project status | If **Paused**: open the project and click **Restore** (takes a few minutes). If healthy: check `DATABASE_URL` and the database password on Render |
 | Login or registration fails | Supabase → Authentication → Logs; Render API logs | Check `CORS_ORIGIN` is exactly `https://bpoh-two.vercel.app`, `COOKIE_SECRET` is identical on Render and Vercel, Site URL in Supabase |
-| No emails (verification, reset) | Render logs for SMTP errors | Check `SMTP_*` values; a Gmail app password must be used, not the account password; check the sender's daily limit |
-| Worker jobs not running (expired jobs stay published, alerts not sent) | Render logs for `remotebpo-worker`: no job log lines (for example "archived expired jobs") for a long time. When the lock is not acquired the worker skips silently | Make sure the worker uses the session pooler (port 5432), then restart the worker |
+| No emails (verification, reset) | Resend dashboard → Emails / Logs; Render API logs | Resend test mode (no verified domain) only sends to the Resend account owner's email. Verify a domain in Resend. Also check `RESEND_API_KEY`, `EMAIL_FROM` and the 100 per day limit |
+| Expired jobs stay published, no job alert emails, account deletions not processed | Expected now: the worker is not deployed | When the worker is added, run it on the session pooler (port 5432). If its log lines (for example "archived expired jobs") stop, check the port: when the lock is not acquired the worker skips silently |
 | CI red on every PR at "checkout" | Job log says "couldn't find remote ref" | The repository is SHA-256: keep `actions/checkout` at v6 or newer |
 | Migration failed half-way | `supabase migration list --remote` | Do not edit the migration. Fix it in a new migration; restore the pre-migration backup if data is damaged |
 
@@ -147,10 +148,10 @@ Rotate first, then clean up the place it leaked. Tell the lead.
 
 | Secret | Rotate in | Then update |
 | --- | --- | --- |
-| Database password | Supabase → Database → Settings → **Reset database password** | `DATABASE_URL` on the API and worker in Render (6543 and 5432 versions), the owner's secrets file |
-| `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_ANON_KEY` (legacy keys) | Supabase → Settings → JWT Keys → **Legacy JWT Secret** (rotating it changes both keys; check the Supabase docs for the current steps first) | Render env group (both keys), Vercel (`NEXT_PUBLIC_SUPABASE_ANON_KEY`), the owner's secrets file; redeploy the web |
-| `COOKIE_SECRET` | Generate a new 32+ character value | Render env group and Vercel, the same value on both; everyone is signed out |
-| SMTP password | The mail provider (new app password) | `SMTP_PASS` in Render |
+| Database password | Supabase → Database → Settings → **Reset database password** | `DATABASE_URL` on the API in Render (and the worker's 5432 version when deployed), the owner's secrets file |
+| `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_ANON_KEY` (legacy keys) | Supabase → Settings → JWT Keys → **Legacy JWT Secret** (rotating it changes both keys; check the Supabase docs for the current steps first) | Render API environment (both keys), Vercel (`NEXT_PUBLIC_SUPABASE_ANON_KEY`), the owner's secrets file; redeploy the web |
+| `COOKIE_SECRET` | Generate a new 32+ character value | Render API environment and Vercel, the same value on both; everyone is signed out |
+| `RESEND_API_KEY` | Resend → API Keys: create a new key, then delete the old one | `RESEND_API_KEY` in Render |
 
 After rotating, redeploy the affected services and check login, registration and `/ready`.
 
@@ -158,7 +159,10 @@ Supabase is retiring the legacy anon and service_role keys in early 2027. Before
 
 ## 7. Open items
 
-- [ ] Dumidu: worker `DATABASE_URL` on the session pooler (port 5432); share the API URL.
-- [ ] Suvethica: UptimeRobot monitor on the API `/ready` once the URL is known; first real restore test into a second free project.
+- [x] UptimeRobot monitors on the web and the API `/ready`.
+- [ ] Lead: verify a domain for Resend (or choose another email provider) so emails reach every user.
 - [ ] Lead: decide on Supabase Pro (daily backups, no pause) before real users.
+- [ ] Later: deploy the worker when needed (Render Starter $7/month, or a free GitHub Actions schedule), on the session pooler (port 5432).
+- [ ] `render.yaml` describes `remotebpo-api` and `remotebpo-worker` on Starter; update it to match the live setup.
+- [ ] Suvethica: first real restore test into a second free project.
 - [ ] Before early 2027: move off the legacy Supabase keys.
