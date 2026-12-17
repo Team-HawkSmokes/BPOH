@@ -145,6 +145,17 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
       await withFloor(async () => {
         const existing = await deps.accounts.findByEmail(body.email)
         if (existing) {
+          // Auth can create the user before a later DB/email step fails. A repeated registration
+          // must resume verification without changing the existing password, identity or role.
+          if (!existing.emailVerified && existing.status === 'active') {
+            await deps.accounts.recordPrivacyConsent(existing.id)
+            const token = await deps.emailTokens.issue(existing.id, 'verify_email', { cooldownMs: RESEND_COOLDOWN_MS })
+            if (token) {
+              sendInBackground(deps.mailer, req.log, existing.email,
+                verifyEmailTemplate({ fullName: existing.fullName || 'there', url: link('/verify-email', token) }))
+            }
+            return
+          }
           const email = accountExistsTemplate({
             fullName: existing.fullName || 'there',
             loginUrl: link('/login'),

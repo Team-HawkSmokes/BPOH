@@ -26,6 +26,7 @@ const app = createApp(config, logger, {
       url: config.supabaseUrl,
       anonKey: config.supabaseAnonKey,
       serviceRoleKey: config.supabaseServiceRoleKey,
+      timeoutMs: config.authTimeoutMs,
     }),
     accounts: createAccounts(pool),
     attempts: createLoginAttemptStore(pool),
