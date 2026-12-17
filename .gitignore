@@ -27,3 +27,7 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 .vercel
+
+# Local browser test output can contain account details.
+playwright-report/
+test-results/

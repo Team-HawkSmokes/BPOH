@@ -8,11 +8,32 @@ import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { Logo } from '@/components/ui/Logo'
 import { AUTH_LINKS, PUBLIC_NAV, isActive } from './nav-config'
+import type { MeResponse } from '@remotebpo/shared'
+import { api, ApiError } from '@/lib/api'
+import { LogoutButton } from './LogoutButton'
 
 /** Public site header: 72px desktop, 64px mobile with a collapsible menu (export: Header). */
 export function Header() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [me, setMe] = useState<MeResponse | null | undefined>(undefined)
+  const [accountError, setAccountError] = useState(false)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    let active = true
+    setAccountError(false)
+    api<MeResponse>('auth/me').then((user) => { if (active) setMe(user) }).catch((error: unknown) => {
+      if (!active) return
+      if (error instanceof ApiError && error.status === 401) setMe(null)
+      else setAccountError(true)
+    })
+    return () => { active = false }
+  }, [pathname, retry])
+
+  const accountLinks = accountError ? <Button variant="ghost" onClick={() => setRetry((value) => value + 1)}>Retry account</Button>
+    : me === undefined ? <span className="small-text" role="status">Checking account…</span>
+    : me ? <><Button href={me.homePath}>My dashboard</Button><LogoutButton /></>
+    : <><Button href={AUTH_LINKS.signIn} variant="ghost">Sign in</Button><Button href={AUTH_LINKS.register}>Create account</Button></>
 
   // Close the mobile menu after navigation.
   useEffect(() => setOpen(false), [pathname])
@@ -36,21 +57,11 @@ export function Header() {
             </Link>
           ))}
           <div className="nav-mobile-actions">
-            <Button href={AUTH_LINKS.signIn} variant="ghost">
-              Sign in
-            </Button>
-            <Button href={AUTH_LINKS.register} variant="primary">
-              Create account
-            </Button>
+            {accountLinks}
           </div>
         </nav>
         <div className="header-actions">
-          <Button href={AUTH_LINKS.signIn} variant="ghost" className="desktop-only">
-            Sign in
-          </Button>
-          <Button href={AUTH_LINKS.register} variant="primary" className="desktop-only">
-            Create account
-          </Button>
+          <div className="desktop-only row">{accountLinks}</div>
           <IconButton
             className="mobile-only"
             label={open ? 'Close menu' : 'Open menu'}

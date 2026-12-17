@@ -1,4 +1,6 @@
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
+import { cache } from 'react'
+import { safeNext } from './session'
 import type { MeResponse } from '@remotebpo/shared'
 import { redirect } from 'next/navigation'
 
@@ -33,15 +35,22 @@ export async function serverApi<T>(path: string, options: { method?: string; bod
   }
 }
 
-export async function getMe(): Promise<MeResponse | null> {
+export const getMe = cache(async (): Promise<MeResponse | null> => {
+  const store = await cookies()
+  if (!store.get('rb_access') && !store.get('rb_refresh')) return null
   const result = await serverApi<MeResponse>('auth/me')
-  return result.ok ? result.data : null
-}
+  if (result.ok) return result.data
+  if (result.status === 401) return null
+  throw new Error('Your account could not be checked. Please try again in a moment.')
+})
 
 /** Loads the caller or redirects: unauthenticated to /login, wrong role to their own workspace. */
 export async function requireUser(role: 'candidate' | 'employer' | 'admin', next?: string): Promise<MeResponse> {
   const me = await getMe()
-  if (!me) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ''}`)
+  if (!me) {
+    const returnTo = safeNext(next ?? (await headers()).get('x-bpoh-return-to'))
+    redirect(`/login?next=${encodeURIComponent(returnTo)}`)
+  }
   if (me.role !== role) redirect(me.homePath)
   if (me.mfa.enrolled && me.mfa.level !== 'aal2') redirect('/mfa')
   return me
