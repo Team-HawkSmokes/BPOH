@@ -29,8 +29,8 @@ const envSchema = z.object({
   COOKIE_SECRET: z.string().min(32, 'must be at least 32 characters'),
   /** Public base URL of the web app; emailed links point here. */
   WEB_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
-  /** Transactional email provider. `smtp` locally (the Supabase stack's Mailpit). */
-  EMAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
+  /** Transactional email provider. `smtp` locally (the Supabase stack's Mailpit). `none` = email off (nothing sent, SMTP settings kept). */
+  EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'none']).default('smtp'),
   EMAIL_FROM: z.string().min(3).default('RemoteBPO Hub <no-reply@remotebpo.test>'),
   SMTP_HOST: z.string().min(1).default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().positive().default(54325),
@@ -50,6 +50,7 @@ export type EmailConfig = {
   provider:
     | { kind: 'smtp'; host: string; port: number; secure: boolean; user?: string; pass?: string }
     | { kind: 'resend'; apiKey: string }
+    | { kind: 'none' }
 }
 
 export type Config = {
@@ -101,7 +102,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       provider:
         e.EMAIL_PROVIDER === 'resend'
           ? { kind: 'resend', apiKey: e.RESEND_API_KEY ?? '' }
-          : {
+          : e.EMAIL_PROVIDER === 'none'
+            ? { kind: 'none' }
+            : {
               kind: 'smtp',
               host: e.SMTP_HOST,
               port: e.SMTP_PORT,

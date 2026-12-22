@@ -17,6 +17,15 @@ const RESEND_URL = 'https://api.resend.com/emails'
 export function createMailer(config: EmailConfig, logger: Logger): Mailer {
   const provider = config.provider
 
+  if (provider.kind === 'none') {
+    logger.warn('EMAIL_PROVIDER=none: email is turned off, nothing will be sent')
+    return {
+      async send(_to, email) {
+        logger.info({ template: email.template, provider: 'none' }, 'email skipped (EMAIL_PROVIDER=none)')
+      },
+    }
+  }
+
   if (provider.kind === 'resend') {
     return {
       async send(to, email) {
