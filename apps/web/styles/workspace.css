@@ -253,6 +253,7 @@
   }
   .workspace-head {
     margin-bottom: 18px;
+    flex-wrap: wrap;
   }
   .workspace-head h1 {
     font-size: 21px;

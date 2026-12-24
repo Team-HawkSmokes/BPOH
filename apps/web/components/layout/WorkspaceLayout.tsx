@@ -23,7 +23,7 @@ type WorkspaceLayoutProps = {
 
 /**
  * Workspace shell: fixed 240px SideNav + main with WorkspaceHeader.
- * Below 900px the side nav hides; candidate/employer get bottom MobileTabs, admin gets a drawer menu.
+ * Below 900px all roles get a full drawer menu; candidate/employer also get bottom MobileTabs.
  */
 export function WorkspaceLayout({
   role,
@@ -39,17 +39,16 @@ export function WorkspaceLayout({
   const pathname = usePathname()
   useEffect(() => setMenuOpen(false), [pathname])
 
-  const menuButton =
-    role === 'admin' ? (
-      <IconButton
-        className="workspace-menu-button"
-        appearance="outlined"
-        label="Open navigation menu"
-        aria-expanded={menuOpen}
-        icon={<Menu aria-hidden="true" />}
-        onClick={() => setMenuOpen(true)}
-      />
-    ) : undefined
+  const menuButton = (
+    <IconButton
+      className="workspace-menu-button"
+      appearance="outlined"
+      label="Open navigation menu"
+      aria-expanded={menuOpen}
+      icon={<Menu aria-hidden="true" />}
+      onClick={() => setMenuOpen(true)}
+    />
+  )
 
   return (
     <div className="workspace">
@@ -69,11 +68,9 @@ export function WorkspaceLayout({
         {children}
       </main>
       <MobileTabs role={role} badges={badges} />
-      {role === 'admin' ? (
-        <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} label="Admin navigation" side="left">
-          <SideNav role={role} user={user} badges={badges} />
-        </Drawer>
-      ) : null}
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} label={`${role === 'admin' ? 'Admin' : role === 'candidate' ? 'Candidate' : 'Employer'} navigation`} side="left">
+        <SideNav role={role} user={user} badges={badges} />
+      </Drawer>
     </div>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { api, messageOf } from '@/lib/api'
+import { api, ApiError, messageOf } from '@/lib/api'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
@@ -17,18 +17,29 @@ export function MfaForm() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(true)
+  const [sessionReady, setSessionReady] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [home, setHome] = useState('/candidate/dashboard')
 
   useEffect(() => {
+    let active = true
+    setChecking(true)
+    setError(null)
     api<Me>('auth/me')
       .then((me) => {
+        if (!active) return
         setHome(me.homePath)
-        if (!me.mfa.enrolled) router.replace(me.mfa.level === 'aal2' ? me.homePath : '/login')
+        if (!me.mfa.enrolled) router.replace(me.homePath)
         else if (me.mfa.level === 'aal2') router.replace(me.homePath)
-        else setChecking(false)
+        else { setSessionReady(true); setChecking(false) }
       })
-      .catch(() => router.replace('/login'))
-  }, [router])
+      .catch((err: unknown) => {
+        if (!active) return
+        if (err instanceof ApiError && err.status === 401) router.replace('/login?next=%2Fmfa')
+        else { setError(messageOf(err)); setChecking(false) }
+      })
+    return () => { active = false }
+  }, [router, retry])
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,6 +57,8 @@ export function MfaForm() {
   }
 
   if (checking) return <p className="small-text">Checking your session...</p>
+  if (!sessionReady) return <Alert tone="error" title="Could not check your session" description={error ?? 'Please try again.'}
+    action={<Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>Try again</Button>} />
 
   return (
     <form className="auth-form" onSubmit={submit} noValidate>

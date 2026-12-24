@@ -38,14 +38,14 @@ export function SettingsPanels({ role }: { role: Extract<UserRole, 'candidate' |
   return (
     <div className="stack">
       <Tabs idBase="settings" label="Settings sections" items={sections} value={tab} onChange={setTab} />
-      {tab === 'notifications' ? <NotificationSettings /> : null}
+      {tab === 'notifications' ? <NotificationSettings role={role} /> : null}
       {tab === 'privacy' ? <PrivacySettings /> : null}
       {tab === 'security' && role === 'employer' ? <SecuritySettings /> : null}
     </div>
   )
 }
 
-function NotificationSettings() {
+function NotificationSettings({ role }: { role: Extract<UserRole, 'candidate' | 'employer'> }) {
   const { data, loading, error, reload } = useApi<{ preferences: Preference[] }>('notifications/preferences')
   const [preferences, setPreferences] = useState<Preference[]>([])
   const [saving, setSaving] = useState(false)
@@ -53,8 +53,9 @@ function NotificationSettings() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (data) setPreferences(data.preferences)
-  }, [data])
+    if (data) setPreferences(data.preferences.filter((preference) =>
+      (role === 'candidate' ? ['status_change', 'new_message', 'job_alert', 'report_resolved'] : ['new_application', 'new_message', 'verification_decision', 'report_resolved']).includes(preference.eventType)))
+  }, [data, role])
 
   function update(eventType: NotificationEvent, channel: 'inApp' | 'email', value: boolean) {
     setPreferences((current) => current.map((pref) => (pref.eventType === eventType ? { ...pref, [channel]: value } : pref)))

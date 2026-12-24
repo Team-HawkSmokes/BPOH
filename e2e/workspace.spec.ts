@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import axe from 'axe-core'
+import { signInAs } from './helpers'
 
 /** Basic auth and workspace smoke coverage for the three roles. */
 test.describe('Workspace smoke', () => {

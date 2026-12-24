@@ -60,7 +60,7 @@ describe('WorkspaceLayout', () => {
       'Profile',
     ])
     expect(screen.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/candidate/notifications')
-    expect(screen.queryByRole('button', { name: 'Open navigation menu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toBeInTheDocument()
   })
 
   it('gives admin an ink nav, no tabs or bell, and a drawer menu that closes on Escape', async () => {

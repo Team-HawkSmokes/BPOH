@@ -657,9 +657,10 @@
 }
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+.form-grid > * { min-width: 0; }
 .form-grid .span-2 {
   grid-column: span 2;
 }
@@ -741,6 +742,17 @@
   font-size: 11px;
   font-weight: 700;
 }
+.profile-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
 .progress-steps li.done {
   color: var(--color-ink);
   border-color: var(--color-olive);
@@ -768,6 +780,11 @@
   gap: 18px;
   align-items: start;
 }
+.dash-grid > * { min-width: 0; }
+.pipeline-bars { display: grid; gap: 12px; }
+.pipeline-bars li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 24px; gap: 12px; align-items: center; }
+.pipeline-bars .bar { height: 9px; border-radius: 999px; overflow: hidden; background: var(--color-soft-surface); }
+.pipeline-bars .bar > span { display: block; height: 100%; background: var(--color-green-text); }
 .dash-list {
   display: flex;
   flex-direction: column;
@@ -1173,7 +1190,7 @@
     justify-content: space-between;
   }
   .dash-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .auth-shell {
     grid-template-columns: 1fr;

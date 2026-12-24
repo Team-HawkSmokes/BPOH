@@ -27,7 +27,7 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL } },
     { name: 'mobile', use: { ...devices['iPhone 13'] } },
   ],
   webServer: process.env.E2E_BASE_URL

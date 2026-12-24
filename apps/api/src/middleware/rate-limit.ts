@@ -1,3 +1,4 @@
+
 import type { RequestHandler } from 'express'
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import { AppError } from '../errors'
@@ -18,9 +19,10 @@ export type RateLimitOptions = {
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
-/** Limits from spec §10. */
+/** Limits from spec §10, with a separate session-read limit. */
 export const rateLimitPresets = {
   auth: { name: 'auth', windowMs: MINUTE, limit: 10, key: 'ip' },
+  session: { name: 'session', windowMs: MINUTE, limit: 120, key: 'ip' },
   apply: { name: 'apply', windowMs: HOUR, limit: 20, key: 'user' },
   messaging: { name: 'messaging', windowMs: MINUTE, limit: 60, key: 'user' },
   reports: { name: 'reports', windowMs: HOUR, limit: 10, key: 'user' },

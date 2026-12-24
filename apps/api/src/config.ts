@@ -7,6 +7,8 @@ const optionalUrl = z.preprocess((v) => (v === '' ? undefined : v), z.url({ prot
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
+  DATABASE_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(2000),
+  AUTH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(5000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Public base URL of this API (used in the OpenAPI document). Defaults to http://localhost:PORT. */
   API_URL: optionalUrl,
@@ -56,6 +58,8 @@ export type EmailConfig = {
 export type Config = {
   nodeEnv: 'development' | 'test' | 'production'
   port: number
+  databaseConnectTimeoutMs: number
+  authTimeoutMs: number
   apiUrl: string
   logLevel: z.infer<typeof envSchema>['LOG_LEVEL']
   corsOrigins: string[]
@@ -84,6 +88,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
+    databaseConnectTimeoutMs: e.DATABASE_CONNECT_TIMEOUT_MS,
+    authTimeoutMs: e.AUTH_TIMEOUT_MS,
     apiUrl: (e.API_URL ?? `http://localhost:${e.PORT}`).replace(/\/+$/, ''),
     logLevel: e.LOG_LEVEL,
     corsOrigins: e.CORS_ORIGIN.split(',')
