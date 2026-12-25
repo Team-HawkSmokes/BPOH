@@ -2,6 +2,8 @@
 
 Operational guide for RemoteBPO Hub (BUILD_SPEC Phase 12). It describes how to run the stack, deploy it, and respond when something breaks. Local development is in the [README](../README.md); decisions and trade-offs are in [DECISIONS.md](./DECISIONS.md).
 
+For the live deployment (Supabase, Vercel, Render: names, owners, migrations, backups and what to do when something breaks) see [PRODUCTION_OPERATIONS.md](./PRODUCTION_OPERATIONS.md).
+
 ## 1. Topology
 
 | Component | Runtime | Notes |
@@ -18,7 +20,7 @@ The API must be reachable from the web server (SSR and proxy). It does **not** n
 
 | Variable | Where | Notes |
 |---|---|---|
-| `DATABASE_URL` | API + worker | Supabase pooler URL in production (port 6543, `?pgbouncer=true` if required) |
+| `DATABASE_URL` | API + worker | Supabase pooler URL in production. API: transaction pooler (port 6543, `?pgbouncer=true` if required). Worker: **session pooler (port 5432)**, because it uses `pg_try_advisory_lock` |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | API + worker | Service role is server-only. Rotate it if it ever appears in a log or bundle |
 | `COOKIE_SECRET` | API + web | 32+ random characters, identical on both. Rotating it invalidates CSRF tokens and signed cookies |
 | `RESEND_API_KEY` or `SMTP_*` | API + worker | Set `EMAIL_PROVIDER` accordingly |
