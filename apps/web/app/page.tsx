@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import {
   ArrowRight,
@@ -93,16 +92,10 @@ export default async function HomePage() {
               <b>{stats?.candidateTrustScore != null ? `${stats.candidateTrustScore}%` : '-'}</b>
               <span>average employer rating from candidates</span>
             </div>
-            <Link
-              href="/safety"
-              style={{ color: 'var(--color-lime)', fontWeight: 700, fontSize: 13, display: 'inline-flex', gap: 6, alignItems: 'center' }}
-            >
-              How verification works <ArrowRight size={14} aria-hidden="true" />
-            </Link>
           </aside>
         </div>
       </section>
-      <TrustStrip reportSlaVerified={false} />
+      <TrustStrip reportSlaVerified={false} showNoApplicationFees={false} />
 
       <div className="home-section">
         <div className="section-head">

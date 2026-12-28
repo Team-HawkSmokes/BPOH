@@ -34,7 +34,7 @@ const POINTS = [
 export default function ForEmployersPage() {
   return (
     <PublicLayout>
-      <div className="marketing">
+      <div className="marketing employer-marketing">
         <span className="eyebrow">For employers</span>
         <h1>Hire remote BPO talent without lowering your guard.</h1>
         <p className="lead">
@@ -48,7 +48,7 @@ export default function ForEmployersPage() {
           </Button>
         </div>
 
-        <div className="steps-grid" style={{ marginTop: 44 }}>
+        <div className="steps-grid employer-benefits-grid" style={{ marginTop: 44 }}>
           {POINTS.map((point) => (
             <article key={point.title} className="step-card">
               <div className="step-number">
@@ -77,7 +77,7 @@ export default function ForEmployersPage() {
             <h2>Bring your hiring into one verified place.</h2>
             <p>Set up your company profile, submit verification and publish your first role.</p>
           </div>
-          <div className="row">
+          <div className="row employer-cta-actions">
             <Button href="/register">Start hiring</Button>
             <Button href="/safety" variant="secondary">
               Read our safety standards

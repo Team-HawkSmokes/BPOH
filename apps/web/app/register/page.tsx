@@ -13,7 +13,7 @@ export default async function RegisterPage() {
     <AuthShell
       title="Create your account"
       subtitle="One account for applying to verified roles or hiring verified talent."
-      asideTitle="Trust is the feature."
+      asideTitle={<>Trust is the <em>feature.</em></>}
       asideCopy="Every company is checked by a human before a role goes live. Every candidate sees who is hiring and how they respond."
       points={['Free for candidates, always', 'Report a listing in one click']}
       footer={
