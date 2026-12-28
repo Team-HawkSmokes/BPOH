@@ -62,10 +62,13 @@
 .hero {
   background: var(--color-ink);
   color: #fff;
-  /* The dark trust strip continues immediately below the hero. */
-  border-radius: 0;
+  border-radius: 0 0 var(--radius-hero) var(--radius-hero);
   position: relative;
   overflow: hidden;
+}
+.home-hero {
+  /* The home trust strip continues immediately below the hero. */
+  border-radius: 0;
 }
 .hero::after {
   content: '';
@@ -207,39 +210,39 @@
   line-height: 1.6;
 }
 /* Employer benefits: a balanced 4/2/1 grid with aligned icon, title and body rows. */
-.steps-grid.employer-benefits-grid {
+.steps-grid.employer-features {
   grid-template-columns: minmax(0, 1fr);
 }
-.employer-benefits-grid .step-card {
+.employer-features .step-card {
   display: grid;
   grid-template-rows: 34px auto auto;
   align-content: start;
   gap: 10px;
   min-width: 0;
 }
-.employer-benefits-grid .step-number,
-.employer-benefits-grid .step-card h3 {
+.employer-features .step-number,
+.employer-features .step-card h3 {
   margin-bottom: 0;
 }
-.employer-benefits-grid .step-card h3 {
+.employer-features .step-card h3 {
   line-height: 1.3;
 }
 @media (min-width: 601px) {
-  .steps-grid.employer-benefits-grid {
+  .steps-grid.employer-features {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .employer-benefits-grid .step-card {
+  .employer-features .step-card {
     grid-template-rows: 34px minmax(2.8rem, auto) 1fr;
   }
   @supports (grid-template-rows: subgrid) {
-    .employer-benefits-grid .step-card {
+    .employer-features .step-card {
       grid-row: span 3;
       grid-template-rows: subgrid;
     }
   }
 }
 @media (min-width: 1101px) {
-  .steps-grid.employer-benefits-grid {
+  .steps-grid.employer-features {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -532,6 +535,7 @@
   color: #fff;
   position: relative;
   min-width: 0;
+  padding: 64px max(32px, calc((100% - 520px) / 2));
 }
 .auth-aside::after {
   content: '';
@@ -541,17 +545,13 @@
   background-size: 30px 16px;
   pointer-events: none;
 }
-.auth-aside-inner {
+.auth-aside-content {
   position: sticky;
-  top: 0;
+  top: 48px;
   z-index: 1;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 40px max(32px, calc((100% - 520px) / 2)) 88px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
   gap: 22px;
 }
 .auth-aside .logo {
@@ -559,6 +559,8 @@
 }
 .auth-aside .logo-mark {
   border: 1px solid var(--color-sage-cool);
+  background: var(--color-lime);
+  color: var(--color-ink);
 }
 .auth-aside .logo b {
   color: var(--color-control-line);
@@ -571,12 +573,8 @@
   display: none;
 }
 /* Keep all trust copy reachable on unusually short desktop viewports. */
-@media (max-height: 560px) {
-  .auth-aside-inner {
-    position: static;
-    min-height: 0;
-    padding-block: 32px;
-  }
+@media (max-height: 700px) {
+  .auth-aside-content { position: static; }
 }
 .auth-aside h1 {
   font-size: 36px;
@@ -1233,6 +1231,9 @@
 .employer-marketing {
   max-width: 1200px;
 }
+.employer-marketing .cta-band {
+  flex-wrap: wrap;
+}
 .employer-marketing .cta-band > div:first-child {
   flex: 1 1 auto;
   min-width: 0;
@@ -1257,6 +1258,14 @@
   .employer-cta-actions {
     flex-wrap: nowrap;
   }
+}
+
+@media (max-width: 900px) {
+  .employer-marketing { padding-inline: 16px; }
+  main:has(> .employer-marketing) + .site-footer { padding-inline: 16px; }
+}
+@media (max-width: 600px) {
+  .listing-results .job-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Responsive ---------- */

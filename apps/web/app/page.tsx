@@ -45,7 +45,7 @@ export default async function HomePage() {
 
   return (
     <PublicLayout>
-      <section className="hero">
+      <section className="hero home-hero">
         <div className="hero-inner">
           <div className="hero-copy">
             <span className="eyebrow" style={{ color: 'var(--color-lime)' }}>

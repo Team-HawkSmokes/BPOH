@@ -61,6 +61,28 @@ export const requiredLanguageSchema = z.object({
 })
 export type RequiredLanguage = z.infer<typeof requiredLanguageSchema>
 
+/** Read responses can contain older records without a proficiency; writes still require one. */
+const requiredLanguageSummarySchema = requiredLanguageSchema.extend({ minProficiency: proficiencySchema.optional() })
+export type RequiredLanguageSummary = z.infer<typeof requiredLanguageSummarySchema>
+
+/** Normalize legacy database JSON keys without inventing a proficiency for incomplete records. */
+export function normalizeRequiredLanguages(value: unknown): RequiredLanguageSummary[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item: unknown) => {
+    if (!item || typeof item !== 'object') return []
+    const record = item as Record<string, unknown>
+    const code = requiredLanguageSchema.shape.code.safeParse(record.code)
+    if (!code.success) return []
+    const proficiency = proficiencySchema.safeParse(record.minProficiency ?? record.min_proficiency)
+    return [{ code: code.data, ...(proficiency.success ? { minProficiency: proficiency.data } : {}) }]
+  })
+}
+
+export function requiredLanguageText(language: RequiredLanguageSummary, label = language.code.toUpperCase()): string {
+  const proficiency = proficiencySchema.safeParse(language.minProficiency)
+  return proficiency.success ? `${label} ${proficiency.data === 'native' ? 'Native' : proficiency.data}` : label
+}
+
 export const workspaceRequirementsSchema = z.object({
   quietSpace: z.boolean().default(false),
   minMbps: z.number().min(0).max(10_000).default(0),
@@ -190,7 +212,7 @@ export const jobSummarySchema = z.object({
   processType: processTypeSchema,
   workMode: workModeSchema,
   experienceLevel: experienceLevelSchema,
-  requiredLanguages: z.array(requiredLanguageSchema),
+  requiredLanguages: z.array(requiredLanguageSummarySchema),
   tools: z.array(z.string()),
   minTypingWpm: z.number().nullable(),
   shiftLabel: z.string().nullable(),
@@ -337,7 +359,7 @@ export function jobFacts(job: {
   shiftEnd?: string | null
   timezone?: string | null
   experienceLevel?: ExperienceLevel
-  requiredLanguages?: Array<{ code: string; minProficiency: string }>
+  requiredLanguages?: RequiredLanguageSummary[]
   minTypingWpm?: number | null
   expiresAt?: string | null
 }) {
@@ -345,7 +367,7 @@ export function jobFacts(job: {
     salary: salaryLabel(job.salaryMin, job.salaryMax, job.currency ?? 'USD'),
     shift: job.shiftLabel || (job.shiftStart && job.shiftEnd ? `${job.shiftStart}–${job.shiftEnd} ${job.timezone ?? ''}`.trim() : 'Flexible'),
     experience: job.experienceLevel?.replace(/_/g, ' ') ?? 'Entry level',
-    language: (job.requiredLanguages ?? []).map((l) => `${l.code.toUpperCase()} ${l.minProficiency}`).join(', ') || 'Not specified',
+    language: normalizeRequiredLanguages(job.requiredLanguages).map((language) => requiredLanguageText(language)).join(', ') || 'Not specified',
     typing: job.minTypingWpm ? `${job.minTypingWpm} WPM` : 'Not required',
     deadline: job.expiresAt
       ? new Date(job.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })

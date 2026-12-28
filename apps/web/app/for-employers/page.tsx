@@ -48,7 +48,7 @@ export default function ForEmployersPage() {
           </Button>
         </div>
 
-        <div className="steps-grid employer-benefits-grid" style={{ marginTop: 44 }}>
+        <div className="steps-grid employer-features" style={{ marginTop: 44 }}>
           {POINTS.map((point) => (
             <article key={point.title} className="step-card">
               <div className="step-number">

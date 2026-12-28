@@ -1,4 +1,4 @@
-import { Logo } from '../ui/Logo'
+import { Logo } from '@/components/ui/Logo'
 import type { ReactNode } from 'react'
 import { CheckCircle2, ShieldCheck } from 'lucide-react'
 
@@ -17,7 +17,7 @@ export function AuthShell({ title, subtitle, asideTitle, asideCopy, points = [],
   return (
     <div className="auth-shell">
       <aside className="auth-aside">
-        <div className="auth-aside-inner">
+        <div className="auth-aside-content">
           <Logo />
           <h1>{asideTitle}</h1>
           <p>{asideCopy}</p>

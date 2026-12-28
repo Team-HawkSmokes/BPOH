@@ -10,7 +10,7 @@ import type {
   ExperienceLevel,
   VerificationStatus,
 } from '@remotebpo/shared'
-import { compatibilityScore, type MatchJob } from '@remotebpo/shared'
+import { compatibilityScore, normalizeRequiredLanguages, type MatchJob } from '@remotebpo/shared'
 import { AppError } from '../errors'
 
 /** Row mappers and shared queries used by the feature routers. */
@@ -85,7 +85,7 @@ export function rowToJob(row: JobRow): JobSummary {
     processType: row.process_type,
     workMode: row.work_mode,
     experienceLevel: row.experience_level,
-    requiredLanguages: (row.required_languages as JobSummary['requiredLanguages']) ?? [],
+    requiredLanguages: normalizeRequiredLanguages(row.required_languages),
     tools: row.tools ?? [],
     minTypingWpm: row.min_typing_wpm,
     shiftLabel: row.shift_label,

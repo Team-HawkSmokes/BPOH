@@ -1,4 +1,6 @@
 import {
+  normalizeRequiredLanguages,
+  requiredLanguageText,
   workModeLabels,
   processTypeLabels,
   salaryLabel,
@@ -33,14 +35,17 @@ export function languageLabel(code: string) {
 
 /** Human label for the strongest required language: "English C1". */
 export function strongestLanguage(job: Pick<JobSummary, 'requiredLanguages'>): string {
-  const language = [...job.requiredLanguages].sort((a, b) => rank(b.minProficiency) - rank(a.minProficiency))[0]
+  const language = normalizeRequiredLanguages(job.requiredLanguages).sort((a, b) => rank(b.minProficiency) - rank(a.minProficiency))[0]
   if (!language) return 'Language not specified'
-  const proficiency = language.minProficiency === 'native' ? 'Native' : language.minProficiency
-  return `${languageLabel(language.code)} ${proficiency}`
+  return requiredLanguageText(language, languageLabel(language.code))
 }
 
-function rank(proficiency: string) {
-  return ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'].indexOf(proficiency)
+export function requiredLanguagesText(value: unknown): string {
+  return normalizeRequiredLanguages(value).map((language) => requiredLanguageText(language, languageLabel(language.code))).join(', ')
+}
+
+function rank(proficiency: string | undefined) {
+  return ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'].indexOf(proficiency ?? '')
 }
 
 export function shiftText(job: Pick<JobSummary, 'shiftLabel' | 'shiftStart' | 'shiftEnd' | 'timezone'>): string {
