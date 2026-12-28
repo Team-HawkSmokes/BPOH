@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import {
   ArrowRight,
@@ -46,7 +45,7 @@ export default async function HomePage() {
 
   return (
     <PublicLayout>
-      <section className="hero">
+      <section className="hero home-hero">
         <div className="hero-inner">
           <div className="hero-copy">
             <span className="eyebrow" style={{ color: 'var(--color-lime)' }}>
@@ -93,12 +92,6 @@ export default async function HomePage() {
               <b>{stats?.candidateTrustScore != null ? `${stats.candidateTrustScore}%` : '-'}</b>
               <span>average employer rating from candidates</span>
             </div>
-            <Link
-              href="/safety"
-              style={{ color: 'var(--color-lime)', fontWeight: 700, fontSize: 13, display: 'inline-flex', gap: 6, alignItems: 'center' }}
-            >
-              How verification works <ArrowRight size={14} aria-hidden="true" />
-            </Link>
           </aside>
         </div>
       </section>

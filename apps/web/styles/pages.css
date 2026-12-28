@@ -66,6 +66,9 @@
   position: relative;
   overflow: hidden;
 }
+.home-hero {
+  border-radius: 0;
+}
 .hero::after {
   content: '';
   position: absolute;
@@ -482,7 +485,8 @@
 
 /* ---------- Auth ---------- */
 .auth-shell {
-  min-height: calc(100vh - 72px);
+  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: var(--color-canvas);
@@ -493,10 +497,23 @@
   padding: 64px max(32px, calc((100% - 520px) / 2));
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 22px;
   position: relative;
-  overflow: hidden;
+}
+.auth-aside > .auth-aside-content {
+  position: sticky;
+  top: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.auth-aside .logo { color: #fff; }
+.auth-aside .logo b { color: var(--color-control-line); }
+.auth-aside .logo-mark {
+  background: var(--color-lime);
+  color: var(--color-ink);
+}
+@media (max-height: 700px) {
+  .auth-aside > .auth-aside-content { position: static; }
 }
 .auth-aside::after {
   content: '';
@@ -568,6 +585,9 @@
   flex-direction: column;
   gap: 16px;
 }
+.auth-form .field {
+  margin-bottom: 0;
+}
 .auth-alt {
   text-align: center;
   font-size: 13px;
@@ -608,9 +628,9 @@
   font-size: 14px;
 }
 .role-option small {
-  font-size: 12px;
-  color: var(--color-muted);
-  line-height: 1.4;
+  font-size: 13px;
+  color: var(--color-ink-2);
+  line-height: 1.5;
 }
 .role-option[aria-pressed='true'] {
   border-color: var(--color-ink);
@@ -624,11 +644,12 @@
   list-style: none;
 }
 .password-rules li {
-  font-size: 11px;
-  color: var(--color-muted);
-  border: 1px solid var(--color-line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+  border: 1px solid var(--color-control-line);
   border-radius: 999px;
-  padding: 3px 8px;
+  padding: 4px 9px;
 }
 .password-rules li.ok {
   color: var(--color-green-text);
@@ -1125,6 +1146,44 @@
   color: var(--color-muted);
   font-size: 18px;
   margin-top: 14px;
+}
+
+/* Employer marketing uses the same outer gutters as the public header and footer. */
+.employer-marketing {
+  max-width: 1200px;
+}
+.employer-marketing .employer-features {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.employer-features .step-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 0;
+}
+.employer-marketing .cta-band {
+  flex-wrap: wrap;
+}
+.employer-marketing .cta-band h2 {
+  margin: 0;
+}
+.employer-marketing .cta-band p {
+  color: var(--color-control-line);
+}
+.employer-marketing .cta-band > .row {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+@media (min-width: 1200px) {
+  .employer-marketing .employer-features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .employer-marketing { padding-inline: 16px; }
+  main:has(> .employer-marketing) + .site-footer { padding-inline: 16px; }
+}
+@media (max-width: 600px) {
+  .employer-marketing .employer-features { grid-template-columns: minmax(0, 1fr); }
+  .listing-results .job-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Responsive ---------- */

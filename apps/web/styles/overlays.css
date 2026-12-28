@@ -101,8 +101,8 @@
 }
 .filter-group {
   border-top: 1px solid var(--color-line);
-  padding-top: 18px;
-  margin-top: 18px;
+  padding-top: 10px;
+  margin-top: 10px;
 }
 .filter-group h3 {
   display: flex;

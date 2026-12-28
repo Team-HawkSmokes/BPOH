@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/Button'
 import { CompanyLogo } from '@/components/ui/CompanyLogo'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { getMe, serverApi } from '@/lib/server-api'
-import { languageLabel, shiftText, toJobCard } from '@/lib/job-view'
+import { requiredLanguagesText, shiftText, toJobCard } from '@/lib/job-view'
 import { JobCard } from '@/components/ui/JobCard'
 import { JobActions } from './JobActions'
 
@@ -118,7 +118,7 @@ export default async function JobDetailPage({ params }: Params) {
               </div>
               <div className="job-hero-facts">
                 <span>
-                  <Languages size={15} aria-hidden="true" /> {job.requiredLanguages.map((l) => `${languageLabel(l.code)} ${l.minProficiency}`).join(', ') || 'Language flexible'}
+                  <Languages size={15} aria-hidden="true" /> {requiredLanguagesText(job.requiredLanguages) || 'Language not specified'}
                 </span>
                 <span>
                   <Clock3 size={15} aria-hidden="true" /> {shiftText(job)}

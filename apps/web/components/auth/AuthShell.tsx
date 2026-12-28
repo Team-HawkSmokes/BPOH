@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Logo } from '@/components/ui/Logo'
 import type { ReactNode } from 'react'
 import { CheckCircle2, ShieldCheck } from 'lucide-react'
 
@@ -17,29 +17,24 @@ export function AuthShell({ title, subtitle, asideTitle, asideCopy, points = [],
   return (
     <div className="auth-shell">
       <aside className="auth-aside">
-        <Link href="/" aria-label="RemoteBPO Hub home" style={{ display: 'inline-flex' }}>
-          <span className="logo" style={{ color: '#fff' }}>
-            <span className="logo-mark" aria-hidden="true">
-              RB
-            </span>
-            RemoteBPO <b>Hub</b>
-          </span>
-        </Link>
-        <h1>{asideTitle}</h1>
-        <p>{asideCopy}</p>
-        <ul>
-          <li>
-            <ShieldCheck size={17} aria-hidden="true" /> Every employer is identity and business verified before posting.
-          </li>
-          <li>
-            <CheckCircle2 size={17} aria-hidden="true" /> No application fees, ever. Report anything that asks for money.
-          </li>
-          {points.map((point) => (
-            <li key={point}>
-              <CheckCircle2 size={17} aria-hidden="true" /> {point}
+        <div className="auth-aside-content">
+          <Logo />
+          <h1>{asideTitle}</h1>
+          <p>{asideCopy}</p>
+          <ul>
+            <li>
+              <ShieldCheck size={17} aria-hidden="true" /> Every employer is identity and business verified before posting.
             </li>
-          ))}
-        </ul>
+            <li>
+              <CheckCircle2 size={17} aria-hidden="true" /> No application fees, ever. Report anything that asks for money.
+            </li>
+            {points.map((point) => (
+              <li key={point}>
+                <CheckCircle2 size={17} aria-hidden="true" /> {point}
+              </li>
+            ))}
+          </ul>
+        </div>
       </aside>
       <main id="main" className="auth-main">
         <div className="auth-card">

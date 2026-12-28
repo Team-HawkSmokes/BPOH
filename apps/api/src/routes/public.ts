@@ -68,8 +68,9 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     if (query.timezone) where.push(`j.timezone = ${add(query.timezone)}`)
     if (query.shift) {
       const placement = PLACEMENTS[query.shift]!
-      const start = add(placement.start)
-      const end = add(placement.end)
+      // Type these before the parameter-only comparison; otherwise Postgres infers text.
+      const start = `${add(placement.start)}::integer`
+      const end = `${add(placement.end)}::integer`
       // A shift belongs to a placement when its start hour falls in the placement window.
       where.push(
         `j.shift_start is not null and (
@@ -83,19 +84,19 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     if (query.salaryMin !== undefined) where.push(`j.salary_max is not null and j.salary_max >= ${add(query.salaryMin)}`)
     if (query.salaryMax !== undefined) where.push(`j.salary_min is not null and j.salary_min <= ${add(query.salaryMax)}`)
     if (query.updatedWithin !== undefined) {
-      where.push(`j.updated_at > now() - (${add(query.updatedWithin)} || ' days')::interval`)
+      where.push(`j.updated_at > now() - (${add(query.updatedWithin)}::integer * interval '1 day')`)
     }
     return where
   }
 
-  function orderBy(query: Partial<JobListQuery>) {
-    if (query.sort === 'newest') return 'j.published_at desc nulls last, j.created_at desc'
-    if (query.sort === 'salary') return 'greatest(coalesce(j.salary_max, 0), coalesce(j.salary_min, 0)) desc nulls last, j.published_at desc'
-    if (query.sort === 'timezone') return 'j.timezone asc nulls last, j.published_at desc'
+  function orderBy(query: Partial<JobListQuery>, params: unknown[]) {
+    if (query.sort === 'newest') return 'j.published_at desc nulls last, j.created_at desc, j.id asc'
+    if (query.sort === 'salary') return 'greatest(coalesce(j.salary_max, 0), coalesce(j.salary_min, 0)) desc nulls last, j.published_at desc, j.id asc'
+    if (query.sort === 'timezone') return 'j.timezone asc nulls last, j.published_at desc, j.id asc'
     if (query.q) {
-      return `ts_rank(j.search, websearch_to_tsquery('english', ${JSON.stringify(query.q)})) desc, j.published_at desc`
+      return `ts_rank(j.search, websearch_to_tsquery('english', $${params.indexOf(query.q) + 1})) desc, j.published_at desc, j.id asc`
     }
-    return 'j.published_at desc nulls last, j.created_at desc'
+    return 'j.published_at desc nulls last, j.created_at desc, j.id asc'
   }
 
   async function responseTimes(companyIds: string[]) {
@@ -191,7 +192,7 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
       const [jobs, count, facets, languageRows, toolRows] = await Promise.all([
         deps.pool.query<JobRow>(
           `select ${JOB_COLUMNS} from public.jobs j join public.companies c on c.id = j.company_id
-           where ${whereSql} order by ${orderBy(query)} limit ${limit} offset ${offset}`,
+           where ${whereSql} order by ${orderBy(query, params)} limit ${limit} offset ${offset}`,
           params,
         ),
         deps.pool.query<{ count: string }>(
