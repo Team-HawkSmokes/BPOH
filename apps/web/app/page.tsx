@@ -95,7 +95,7 @@ export default async function HomePage() {
           </aside>
         </div>
       </section>
-      <TrustStrip reportSlaVerified={false} />
+      <TrustStrip reportSlaVerified={false} showNoApplicationFees={false} />
 
       <div className="home-section">
         <div className="section-head">

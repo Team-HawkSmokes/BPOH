@@ -5,7 +5,7 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react'
 type AuthShellProps = {
   title: string
   subtitle?: string
-  asideTitle: string
+  asideTitle: ReactNode
   asideCopy: string
   points?: string[]
   children: ReactNode
@@ -38,6 +38,7 @@ export function AuthShell({ title, subtitle, asideTitle, asideCopy, points = [],
       </aside>
       <main id="main" className="auth-main">
         <div className="auth-card">
+          <div className="auth-mobile-brand"><Logo /></div>
           <h2>{title}</h2>
           {subtitle ? <p>{subtitle}</p> : null}
           {children}

@@ -10,6 +10,8 @@ for (const width of [1440, 768, 390]) {
       await expect(page.getByRole('link', { name: 'How verification works' })).toHaveCount(1)
       expect(await page.locator('.hero').evaluate((el) => getComputedStyle(el).borderBottomLeftRadius)).toBe('0px')
       await expect(page.locator('.trust-strip a')).toHaveAttribute('href', '/safety')
+      await expect(page.locator('.hero-proof')).toContainText('No application fees')
+      await expect(page.locator('.trust-strip')).not.toContainText('No application fees')
     })
 
     test('employer cards, gutters and CTA stay balanced', async ({ page }) => {
@@ -47,6 +49,9 @@ for (const width of [1440, 768, 390]) {
       await page.goto('/login')
       expect((await page.locator('.auth-shell').boundingBox())!.height).toBeGreaterThanOrEqual(900)
       await page.goto('/register')
+      if (width <= 900) await expect(page.locator('.auth-mobile-brand .logo')).toBeVisible()
+      else await expect(page.locator('.auth-aside h1 em')).toHaveText('feature.')
+      await expect(page.locator('.password-rules .sr-only').first()).toHaveText('Not met: ')
       if (width > 900) {
         await expect(page.locator('.auth-aside .logo-mark')).toHaveText('R')
         await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
@@ -58,11 +63,13 @@ for (const width of [1440, 768, 390]) {
       await page.keyboard.press('Enter')
       await expect(page.getByRole('button', { name: /Employer Post/ })).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByText('Use your company domain, not a free email provider.')).toBeVisible()
+      await expect(page.locator('.role-option[aria-pressed="true"] .role-selected-icon')).toBeVisible()
       const password = page.getByLabel('Password', { exact: true })
       await password.fill('short')
       await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeDisabled()
       await password.fill('Strong!Password2026')
       await expect(page.locator('.password-rules li.ok')).toHaveCount(5)
+      await expect(page.locator('.password-rules .sr-only').first()).toHaveText('Met: ')
       await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeEnabled()
       expect(await page.locator('.password-rules li').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(13)
       await expect(page.getByLabel('Full name')).toBeVisible()

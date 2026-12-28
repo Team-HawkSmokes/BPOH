@@ -101,26 +101,26 @@
 }
 .filter-group {
   border-top: 1px solid var(--color-line);
-  padding-top: 10px;
-  margin-top: 10px;
+  padding-top: 6px;
+  margin-top: 6px;
 }
 .filter-group h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   letter-spacing: 0;
 }
 .filter-group h3:has(.filter-group-toggle) {
-  margin-bottom: 4px;
+  margin-bottom: 0;
 }
 .filter-group-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   padding: 0;

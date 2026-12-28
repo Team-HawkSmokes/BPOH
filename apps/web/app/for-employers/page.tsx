@@ -77,7 +77,7 @@ export default function ForEmployersPage() {
             <h2>Bring your hiring into one verified place.</h2>
             <p>Set up your company profile, submit verification and publish your first role.</p>
           </div>
-          <div className="row">
+          <div className="row employer-cta-actions">
             <Button href="/register">Start hiring</Button>
             <Button href="/safety" variant="secondary">
               Read our safety standards

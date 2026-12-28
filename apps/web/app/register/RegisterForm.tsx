@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { Check, Circle, BriefcaseBusiness, UserRound } from 'lucide-react'
 import { api, fieldError, messageOf } from '@/lib/api'
 import { passwordChecks, passwordCheckLabels, PASSWORD_MAX_LENGTH, type PasswordCheck } from '@remotebpo/shared'
 import { Alert } from '@/components/ui/Alert'
@@ -63,7 +64,7 @@ export function RegisterForm() {
   }
 
   return (
-    <form className="auth-form" onSubmit={submit} noValidate>
+    <form className="auth-form register-form" onSubmit={submit} noValidate>
       {error ? <Alert tone="error" title="Could not create the account" description={error} iconSize={18} /> : null}
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="field-label" style={{ marginBottom: 8 }}>
@@ -76,7 +77,11 @@ export function RegisterForm() {
             aria-pressed={role === 'candidate'}
             onClick={() => setRole('candidate')}
           >
-            <b>Job seeker</b>
+            <span className="role-option-heading">
+              <UserRound size={17} aria-hidden="true" />
+              <b>Job seeker</b>
+              {role === 'candidate' ? <Check className="role-selected-icon" size={16} aria-hidden="true" /> : null}
+            </span>
             <small>Find verified remote BPO roles and track applications.</small>
           </button>
           <button
@@ -85,7 +90,11 @@ export function RegisterForm() {
             aria-pressed={role === 'employer'}
             onClick={() => setRole('employer')}
           >
-            <b>Employer</b>
+            <span className="role-option-heading">
+              <BriefcaseBusiness size={17} aria-hidden="true" />
+              <b>Employer</b>
+              {role === 'employer' ? <Check className="role-selected-icon" size={16} aria-hidden="true" /> : null}
+            </span>
             <small>Post verified roles and manage your hiring pipeline.</small>
           </button>
         </div>
@@ -124,6 +133,8 @@ export function RegisterForm() {
       <ul className="password-rules" aria-label="Password requirements">
         {CHECKS.map((check) => (
           <li key={check} className={checks[check] ? 'ok' : undefined}>
+            {checks[check] ? <Check size={15} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
+            <span className="sr-only">{checks[check] ? 'Met: ' : 'Not met: '}</span>
             {passwordCheckLabels[check]}
           </li>
         ))}
