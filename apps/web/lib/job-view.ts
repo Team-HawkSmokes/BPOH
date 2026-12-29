@@ -7,6 +7,7 @@ import {
   type WorkMode,
 } from '@remotebpo/shared'
 import type { JobCardData } from '@/components/ui/JobCard'
+import { logoUrl } from '@/lib/format'
 
 type JobRow = JobSummary & { responseDays?: number | null; saved?: boolean; compatibility?: number }
 
@@ -55,7 +56,7 @@ export function toJobCard(job: JobRow): JobCardData {
     id: job.id,
     href: `/jobs/${job.slug}`,
     title: job.title,
-    company: { name: job.companyName, verified: job.companyVerified },
+    company: { name: job.companyName, verified: job.companyVerified, logoUrl: logoUrl(job.logoPath) },
     processLabel: processTypeLabels[job.processType as ProcessType] ?? job.processType,
     modeLabel: workModeLabels[job.workMode as WorkMode] ?? job.workMode,
     language: strongestLanguage(job),

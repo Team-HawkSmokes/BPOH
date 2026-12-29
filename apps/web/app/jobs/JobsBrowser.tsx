@@ -13,7 +13,7 @@ import {
 } from '@remotebpo/shared'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
-import { FilterPanel, MobileFilterPanel, type FilterSelection } from '@/components/ui/FilterPanel'
+import { FilterPanel, MobileFilterPanel, type FilterSelection, type SalaryRange } from '@/components/ui/FilterPanel'
 import { JobCard } from '@/components/ui/JobCard'
 import { Pagination } from '@/components/ui/Pagination'
 import { SkeletonCard } from '@/components/ui/Skeleton'
@@ -175,12 +175,43 @@ export function JobsBrowser({ isCandidate }: { isCandidate: boolean }) {
     return `/jobs${next.size ? `?${next.toString()}` : ''}`
   }
 
+  // Build the URL for a filter selection: keep every current param except the filter
+  // group params and `page`, then apply the selection.
+  function paramsWithFilters(next: FilterSelection): URLSearchParams {
+    const nextParams = new URLSearchParams()
+    for (const [key, value] of params.entries()) {
+      if (!Object.values(GROUP_PARAM).includes(key) && key !== 'page') nextParams.set(key, value)
+    }
+    for (const [group, param] of Object.entries(GROUP_PARAM)) {
+      const values = next[group] ?? []
+      if (values.length) nextParams.set(param, values.join(','))
+    }
+    return nextParams
+  }
+
+  // Build the URL for a salary range: keep every current param except the salary params and `page`.
+  function paramsWithSalary(next: SalaryRange): URLSearchParams {
+    const nextParams = new URLSearchParams()
+    for (const [key, value] of params.entries()) {
+      if (key !== 'salaryMin' && key !== 'salaryMax' && key !== 'page') nextParams.set(key, value)
+    }
+    if (next.min) nextParams.set('salaryMin', next.min)
+    if (next.max) nextParams.set('salaryMax', next.max)
+    return nextParams
+  }
+
   const filterBody = {
     groups,
     value: draft,
-    onChange: setDraft,
+    onChange: (next: FilterSelection) => {
+      setDraft(next)
+      push(paramsWithFilters(next))
+    },
     salary,
-    onSalaryChange: setSalary,
+    onSalaryChange: (next: SalaryRange) => {
+      setSalary(next)
+      push(paramsWithSalary(next))
+    },
     onClear: clearFilters,
   }
 

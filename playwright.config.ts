@@ -40,7 +40,8 @@ export default defineConfig({
           timeout: 90_000,
         },
         {
-          command: 'pnpm --filter @remotebpo/web start',
+          // `next start` does not work with `output: 'standalone'`; serve the built bundle instead.
+          command: 'node scripts/serve-web-standalone.mjs',
           url: 'http://localhost:3000',
           reuseExistingServer: !process.env.CI,
           timeout: 90_000,

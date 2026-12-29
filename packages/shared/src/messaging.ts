@@ -64,6 +64,7 @@ export const notificationEvents = [
   'job_alert',
   'verification_decision',
   'report_resolved',
+  'new_review',
 ] as const
 export const notificationEventSchema = z.enum(notificationEvents)
 export type NotificationEvent = z.infer<typeof notificationEventSchema>
@@ -75,6 +76,7 @@ export const notificationEventLabels: Record<NotificationEvent, string> = {
   job_alert: 'Job alerts',
   verification_decision: 'Verification decisions',
   report_resolved: 'Report updates',
+  new_review: 'New reviews',
 }
 
 export const notificationEventDescriptions: Record<NotificationEvent, string> = {
@@ -84,6 +86,7 @@ export const notificationEventDescriptions: Record<NotificationEvent, string> = 
   job_alert: 'Matching jobs from your saved searches.',
   verification_decision: 'When your company verification is approved or rejected.',
   report_resolved: 'When a report you filed is reviewed.',
+  new_review: 'When a candidate leaves a review on your company.',
 }
 
 export const notificationSchema = z.object({

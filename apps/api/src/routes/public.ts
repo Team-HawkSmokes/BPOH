@@ -93,9 +93,32 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     if (query.sort === 'salary') return 'greatest(coalesce(j.salary_max, 0), coalesce(j.salary_min, 0)) desc nulls last, j.published_at desc'
     if (query.sort === 'timezone') return 'j.timezone asc nulls last, j.published_at desc'
     if (query.q) {
-      return `ts_rank(j.search, websearch_to_tsquery('english', ${JSON.stringify(query.q)})) desc, j.published_at desc`
+      // `filterClauses` bound the search term as the first parameter (see the `add` helper).
+      return `ts_rank(j.search, websearch_to_tsquery('english', $1)) desc, j.published_at desc`
     }
     return 'j.published_at desc nulls last, j.created_at desc'
+  }
+
+  /** average / count / 5..1 distribution of a company's published reviews. */
+  async function reviewAggregate(companyId: string) {
+    const { rows } = await deps.pool.query<{ rating: string; count: string; distribution: Record<string, number> }>(
+      `select coalesce(round(avg((payment_reliability + training + management) / 3.0), 2), 0)::text as rating,
+              count(*)::text as count,
+              coalesce(jsonb_object_agg(bucket, n), '{}') as distribution
+       from (
+         select width_bucket((payment_reliability + training + management) / 3.0, 0.5, 5.5, 5) as b,
+                round((payment_reliability + training + management) / 3.0)::text as bucket, count(*)::int as n
+         from public.reviews
+         where company_id = $1 and status = 'published'
+         group by 1,2
+       ) d`,
+      [companyId],
+    )
+    return {
+      average: rows[0]?.rating ? Number(rows[0].rating) : null,
+      count: Number(rows[0]?.count ?? 0),
+      distribution: rows[0]?.distribution ?? {},
+    }
   }
 
   async function responseTimes(companyIds: string[]) {
@@ -373,27 +396,12 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
            order by j.published_at desc limit 30`,
           [company.id],
         ),
-        deps.pool.query<{ rating: string; count: string; distribution: Record<string, number> }>(
-          `select coalesce(round(avg((payment_reliability + training + management) / 3.0), 2), 0)::text as rating,
-                  count(*)::text as count,
-                  coalesce(jsonb_object_agg(bucket, n), '{}') as distribution
-           from (
-             select width_bucket((payment_reliability + training + management) / 3.0, 0.5, 5.5, 5) as b,
-                    round((payment_reliability + training + management) / 3.0)::text as bucket, count(*)::int as n
-             from public.reviews where company_id = $1 and status = 'published'
-             group by 1,2
-           ) d`,
-          [company.id],
-        ),
+        await reviewAggregate(company.id),
       ])
       res.json({
         company: toCompany(company, jobs.rows.length),
         jobs: await decorate(jobs.rows, req.auth?.role === 'candidate' ? req.auth.userId : undefined),
-        reviews: {
-          average: Number(reviews.rows[0]?.rating ?? 0) || null,
-          count: Number(reviews.rows[0]?.count ?? 0),
-          distribution: reviews.rows[0]?.distribution ?? {},
-        },
+        reviews,
       })
     },
   )
@@ -416,7 +424,20 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
       )
       if (!companyRows[0]) throw new AppError(404, 'not_found', 'Company not found.')
       const pageSize = 10
-      const { rows } = await deps.pool.query(
+      const { rows } = await deps.pool.query<{
+        id: string
+        company_id: string
+        candidate_id: string
+        candidate_name: string
+        application_id: string
+        payment_reliability: number
+        training: number
+        management: number
+        rating: string
+        comment: string | null
+        status: string
+        created_at: Date
+      }>(
         `select r.id, r.company_id, r.candidate_id, p.full_name as candidate_name, r.application_id,
                 r.payment_reliability, r.training, r.management,
                 round((r.payment_reliability + r.training + r.management) / 3.0, 2) as rating,
@@ -426,21 +447,25 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
          order by r.created_at desc limit $2 offset $3`,
         [companyRows[0].id, pageSize, (page - 1) * pageSize],
       )
-      const aggregate = await deps.pool.query<{ average: string | null; count: string }>(
-        `select round(avg((payment_reliability + training + management) / 3.0), 2)::text as average, count(*)::text
-         from public.reviews where company_id = $1 and status = 'published'`,
-        [companyRows[0].id],
-      )
+      const aggregate = await reviewAggregate(companyRows[0].id)
       res.json({
         reviews: rows.map((row) => ({
-          ...row,
-          rating: Number(row.rating),
+          id: row.id,
+          companyId: row.company_id,
+          candidateId: row.candidate_id,
           candidateName: row.candidate_name,
-          createdAt: row.created_at,
+          applicationId: row.application_id,
+          paymentReliability: Number(row.payment_reliability),
+          training: Number(row.training),
+          management: Number(row.management),
+          rating: Number(row.rating),
+          comment: row.comment,
+          status: 'published',
+          createdAt: row.created_at.toISOString(),
         })),
-        average: aggregate.rows[0]?.average ? Number(aggregate.rows[0].average) : null,
-        count: Number(aggregate.rows[0]?.count ?? 0),
-        distribution: {},
+        average: aggregate.average,
+        count: aggregate.count,
+        distribution: aggregate.distribution,
       })
     },
   )

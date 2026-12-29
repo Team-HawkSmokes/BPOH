@@ -6,6 +6,7 @@ import {
   checkCompanyWebsite,
   companyInputSchema,
   companyProfileResponseSchema,
+  EMPLOYER_TRANSITIONS,
   companySlug,
   companyVerificationStatusSchema,
   employerNoteSchema,
@@ -23,6 +24,7 @@ import {
 import type { AuthMiddleware } from '../auth/middleware'
 import { AppError } from '../errors'
 import { validated } from '../middleware/validate'
+import { createRateLimiter, rateLimitPresets } from '../middleware/rate-limit'
 import type { OpenApiRegistry } from '../openapi'
 import { detectMagicBytes, extensionForMime } from '../storage'
 import type { FeatureDeps } from '../features/context'
@@ -73,6 +75,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
   const route = registry.for(router, '/api/v1')
   const employer = auth.protect('employer')
   const verifiedEmployer = [...employer, auth.requireVerifiedEmail]
+  const uploadLimiter = createRateLimiter(rateLimitPresets.uploads)
 
   async function companyFor(userId: string): Promise<CompanyRow | null> {
     const { rows } = await deps.pool.query<CompanyRow>(
@@ -162,10 +165,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
               body.hqCountry ?? null,
             ],
           )
-          await deps.pool.query(
-            `insert into public.company_members (company_id, user_id, member_role) values ($1,$2,'owner')`,
-            [rows[0]!.id, userId],
-          )
+          // The companies_add_owner_membership trigger already inserted the owner membership.
           await audit(deps.pool, {
             actorId: userId,
             action: 'company.created',
@@ -195,6 +195,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
       responses: { 200: { description: 'Signed upload URL', schema: z.object({ path: z.string(), uploadUrl: z.string(), token: z.string() }) } },
     },
     ...employer,
+    uploadLimiter,
     async (req, res) => {
       const body = validated(req, 'body', logoUploadRequestSchema)
       const company = await requireCompany(deps.pool, req.auth!.userId, ['owner', 'recruiter'])
@@ -276,6 +277,7 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
       responses: { 200: { description: 'Signed upload URL', schema: z.object({ path: z.string(), uploadUrl: z.string(), token: z.string() }) } },
     },
     ...employer,
+    uploadLimiter,
     async (req, res) => {
       const body = validated(req, 'body', verificationDocumentUploadSchema)
       const company = await requireCompany(deps.pool, req.auth!.userId, ['owner'])
@@ -847,6 +849,11 @@ export function employerRouter(registry: OpenApiRegistry, auth: AuthMiddleware, 
       const application = await loadApplication(deps.pool, (req.valid!.params as { id: string }).id)
       if (!application || application.company_id !== company.id) {
         throw new AppError(404, 'not_found', 'Application not found.')
+      }
+      // The API uses the service role, so the database trigger's actor check does not run.
+      // Enforce the employer transition rules here: `withdrawn` is candidate-only.
+      if (!EMPLOYER_TRANSITIONS[application.status].includes(status)) {
+        throw new AppError(409, 'conflict', 'This status is not a valid transition from the current status.')
       }
       try {
         await withActor(deps.pool, req.auth!.userId, async (client) => {

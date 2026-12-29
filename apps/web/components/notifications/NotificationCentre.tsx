@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Bell, CheckCheck, MessageSquare, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, Bell, CheckCheck, MessageSquare, ShieldCheck, Sparkles, Star } from 'lucide-react'
 import type { UserRole } from '@remotebpo/shared'
 import { api, messageOf } from '@/lib/api'
 import { useState } from 'react'
@@ -24,6 +24,7 @@ const ICONS: Record<string, typeof Bell> = {
   status_change: ArrowRight,
   verification_decision: ShieldCheck,
   report_resolved: ShieldCheck,
+  new_review: Star,
 }
 
 export function NotificationCentre({ role }: { role: Extract<UserRole, 'candidate' | 'employer'> }) {
@@ -168,6 +169,12 @@ function notificationView(notification: Notification, base: string): { title: st
         title: `Report update${text('jobTitle') ? `: ${text('jobTitle')}` : ''}`,
         body: text('reason', `Moderation action: ${text('action', 'reviewed')}.`),
         href: id('jobId') ? `${base}/jobs/${id('jobId')}` : undefined,
+      }
+    case 'new_review':
+      return {
+        title: 'New review',
+        body: `A candidate left a ${text('rating', 'review')} on your company.`,
+        href: `${base}/company`,
       }
     default:
       return {

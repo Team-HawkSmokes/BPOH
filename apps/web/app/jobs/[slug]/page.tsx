@@ -22,6 +22,7 @@ import { CompanyLogo } from '@/components/ui/CompanyLogo'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { getMe, serverApi } from '@/lib/server-api'
 import { languageLabel, shiftText, toJobCard } from '@/lib/job-view'
+import { logoUrl } from '@/lib/format'
 import { JobCard } from '@/components/ui/JobCard'
 import { JobActions } from './JobActions'
 
@@ -32,7 +33,7 @@ type JobDetail = JobSummary & {
   benefits: string[]
   screeningQuestions: ScreeningQuestion[]
   workspaceRequirements: WorkspaceRequirements
-  company: { id: string; name: string; slug: string; verified: boolean; openJobs: number }
+  company: { id: string; name: string; slug: string; verified: boolean; openJobs: number; logoPath?: string | null }
   hasApplied: boolean
   applicationId: string | null
   similar: JobSummary[]
@@ -98,7 +99,7 @@ export default async function JobDetailPage({ params }: Params) {
           <div className="detail-main">
             <article className="job-hero">
               <div className="job-hero-top">
-                <CompanyLogo name={job.company.name} size="xlarge" />
+                <CompanyLogo name={job.company.name} src={logoUrl(job.company.logoPath)} size="xlarge" />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="company-line">
                     <Link href={`/companies/${job.company.slug}`}>{job.company.name}</Link>{' '}

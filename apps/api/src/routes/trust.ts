@@ -76,7 +76,7 @@ export function trustRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
           [req.auth!.userId],
         )
         await notifyCompany(deps, companyId, ['owner'], {
-          type: 'report_resolved',
+          type: 'new_review',
           payload: { companyId, reviewId: row.id, rating: (paymentReliability + training + management) / 3 },
         })
         return res.status(201).json({

@@ -149,7 +149,7 @@ export function JobForm({ jobId }: { jobId?: string }) {
     if (Object.keys(patch).length === 0 || !id) return
     setSaveState('saving')
     try {
-      await api(`employer/jobs/${id}`, { method: 'PATCH', body: patch })
+      await api(`employer/jobs/${id}`, { method: 'PATCH', body: sanitizePatch(patch) })
       setSaveState('saved')
     } catch (err) {
       setSaveState('error')
@@ -654,6 +654,23 @@ export function JobForm({ jobId }: { jobId?: string }) {
       </aside>
     </div>
   )
+}
+
+/**
+ * Autosave patches are built from live form state, so they can contain rows the user has not
+ * finished yet (a screening question with no text, an empty list item). The API validates those
+ * and would reject the whole patch, so drop incomplete rows before sending.
+ */
+function sanitizePatch(patch: Record<string, unknown>): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...patch }
+  if (Array.isArray(next.screeningQuestions)) {
+    next.screeningQuestions = (next.screeningQuestions as Array<{ question: string }>).filter((q) => q.question.trim())
+  }
+  for (const key of ['tools', 'responsibilities', 'requirements', 'benefits']) {
+    const value = next[key]
+    if (Array.isArray(value)) next[key] = (value as unknown[]).filter((item) => typeof item === 'string' && item.trim() !== '')
+  }
+  return next
 }
 
 function normalize(job: Job) {

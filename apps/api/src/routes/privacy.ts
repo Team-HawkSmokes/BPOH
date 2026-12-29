@@ -20,6 +20,9 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
   const router = Router()
   const route = registry.for(router, '/api/v1')
   const member = auth.protect()
+  // The deletion-cancel and request-listing routes must stay callable while the profile
+  // is pending_deletion, so the account can still cancel its deletion during the grace period.
+  const memberOrPendingDeletion = [auth.requireAuth, auth.requireActiveAllowPendingDeletion, auth.requireMfa]
 
   async function requestRows(userId: string) {
     const { rows } = await deps.pool.query(
@@ -176,10 +179,11 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
       try {
         await client.query('begin')
         await client.query(`update public.profiles set status = 'pending_deletion' where id = $1`, [userId])
-        const { rows } = await client.query<{ id: string; completed_at: Date }>(
-          `insert into public.data_requests (user_id, type, status, completed_at)
-           values ($1,'delete','pending', now() + ($2 || ' days')::interval)
-           returning id, completed_at`,
+        const { rows } = await client.query<{ id: string; completed_at: Date; file_path: string | null }>(
+          `insert into public.data_requests (user_id, type, status, completed_at, file_path)
+           values ($1,'delete','pending', now() + ($2 || ' days')::interval,
+                   (select resume_path from public.candidate_profiles where user_id = $1))
+           returning id, completed_at, file_path`,
           [userId, DELETION_GRACE_DAYS],
         )
         requestId = rows[0]!.id
@@ -191,8 +195,8 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
       } finally {
         client.release()
       }
-      // End every session now; the account can no longer be used during the grace period.
-      await deps.pool.query(`delete from auth.sessions where user_id = $1`, [userId]).catch(() => {})
+      // The sessions stay alive during the grace period so the user can cancel from their account.
+      // The worker deletes the sessions once the request is completed.
       await audit(deps.pool, {
         actorId: userId,
         action: 'data.deletion_requested',
@@ -205,7 +209,7 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
         requestId,
         status: 'pending',
         scheduledFor: scheduledFor.toISOString(),
-        message: `Your account is scheduled for deletion on ${scheduledFor.toISOString().slice(0, 10)}. Sign in before then to cancel.`,
+        message: `Your account is scheduled for deletion on ${scheduledFor.toISOString().slice(0, 10)}. You can cancel it from the privacy requests before then.`,
       })
     },
   )
@@ -219,7 +223,7 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
       auth: true,
       responses: { 200: { description: 'Cancelled' } },
     },
-    ...member,
+    ...memberOrPendingDeletion,
     async (req, res) => {
       const userId = req.auth!.userId
       const { rows } = await deps.pool.query<{ id: string }>(
@@ -253,7 +257,7 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
       auth: true,
       responses: { 200: { description: 'Requests' } },
     },
-    ...member,
+    ...memberOrPendingDeletion,
     async (req, res) => {
       res.json({ requests: await requestRows(req.auth!.userId) })
     },

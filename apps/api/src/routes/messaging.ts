@@ -77,7 +77,7 @@ export function messagingRouter(registry: OpenApiRegistry, auth: AuthMiddleware,
       const role = req.auth!.role
       const { rows } = await deps.pool.query(
         `select cv.id, cv.application_id, cv.candidate_id, cv.company_id,
-                j.title as job_title, cp.full_name as candidate_name, co.name as company_name,
+                j.id as job_id, j.title as job_title, cp.full_name as candidate_name, co.name as company_name,
                 cv.last_message_at,
                 (select m.body from public.messages m where m.conversation_id = cv.id
                   order by m.created_at desc limit 1) as last_message,
@@ -104,7 +104,7 @@ export function messagingRouter(registry: OpenApiRegistry, auth: AuthMiddleware,
           candidateName: row.candidate_name,
           companyId: row.company_id,
           companyName: row.company_name,
-          jobId: row.application_id,
+          jobId: row.job_id,
           jobTitle: row.job_title,
           lastMessageAt: iso(row.last_message_at),
           lastMessage: row.last_message,
@@ -199,6 +199,9 @@ export function messagingRouter(registry: OpenApiRegistry, auth: AuthMiddleware,
             )
           ).rows.map((r) => r.user_id)
         : [conversation.candidate_id]
+      // `is_candidate` means the sender is the candidate, so recipients are on the other side:
+      // employers when the candidate wrote, the candidate when an employer wrote.
+      const recipientMessagesBase = conversation.is_candidate ? '/employer' : '/candidate'
       await Promise.all(
         recipients.map((userId) =>
           notifyUser(deps, {
@@ -214,7 +217,7 @@ export function messagingRouter(registry: OpenApiRegistry, auth: AuthMiddleware,
             email: {
               heading: `New message from ${sender[0]?.full_name ?? 'RemoteBPO Hub'}`,
               body: body.slice(0, 400),
-              url: `${deps.config.webUrl}/messages/${conversation.id}`,
+              url: `${deps.config.webUrl}${recipientMessagesBase}/messages?id=${conversation.id}`,
               actionLabel: 'Reply in RemoteBPO Hub',
             },
           }),

@@ -22,3 +22,11 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
+
+/**
+ * Browser URL for a stored company logo. Logos live in a private bucket, so the bytes are
+ * streamed by the API's public logo route through the same-origin backend proxy.
+ */
+export function logoUrl(path?: string | null): string | null {
+  return path ? `/api/backend/public/logo?path=${encodeURIComponent(path)}` : null
+}

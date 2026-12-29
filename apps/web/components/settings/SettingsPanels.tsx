@@ -54,7 +54,7 @@ function NotificationSettings({ role }: { role: Extract<UserRole, 'candidate' | 
 
   useEffect(() => {
     if (data) setPreferences(data.preferences.filter((preference) =>
-      (role === 'candidate' ? ['status_change', 'new_message', 'job_alert', 'report_resolved'] : ['new_application', 'new_message', 'verification_decision', 'report_resolved']).includes(preference.eventType)))
+      (role === 'candidate' ? ['status_change', 'new_message', 'job_alert', 'report_resolved', 'new_review'] : ['new_application', 'new_message', 'verification_decision', 'report_resolved', 'new_review']).includes(preference.eventType)))
   }, [data, role])
 
   function update(eventType: NotificationEvent, channel: 'inApp' | 'email', value: boolean) {

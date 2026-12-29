@@ -175,7 +175,7 @@ export function CompanyEditor({ initial }: Props) {
             <Button type="submit" disabled={saving || !form.name.trim()}>
               <Save size={15} aria-hidden="true" /> {company ? 'Save changes' : 'Create company'}
             </Button>
-            {company ? (
+            {company && company.verificationStatus === 'verified' ? (
               <Button href={`/companies/${company.slug}`} variant="secondary" target="_blank">
                 <ExternalLink size={15} aria-hidden="true" /> View public page
               </Button>
