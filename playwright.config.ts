@@ -54,11 +54,10 @@ export default defineConfig({
           command: 'node scripts/serve-web-standalone.mjs',
           url: 'http://localhost:3000',
           // The test runner plays the role of the proxy that sets X-Real-IP.
-          env: { TRUST_PROXY_HEADERS: 'true' },
+          // UI_KIT_PREVIEW: the layout previews 404 in production builds unless explicitly enabled.
+          env: { TRUST_PROXY_HEADERS: 'true', UI_KIT_PREVIEW: '1' },
           reuseExistingServer: !process.env.CI,
           timeout: 90_000,
-          // The layout previews 404 in production builds unless explicitly enabled.
-          env: { ...process.env, UI_KIT_PREVIEW: '1' },
         },
       ],
 })

@@ -60,7 +60,9 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
   // on in the standalone build (e.g. http://0.0.0.0:3000) and would reject every real origin.
   const origin = req.headers.get('origin')
   const site = req.headers.get('sec-fetch-site')
-  if (!SAFE.has(method) && ((origin && origin !== req.nextUrl.origin) || site === 'cross-site' || site === 'same-site')) {
+  const host = req.headers.get('host')
+  const expectedOrigin = host ? `${isHttps(req.headers, req.url) ? 'https' : 'http'}://${host}` : null
+  if (!SAFE.has(method) && ((origin && origin !== expectedOrigin) || site === 'cross-site' || site === 'same-site')) {
     return failure(403, 'csrf_invalid', 'Your session could not be verified. Refresh the page and try again.')
   }
 
