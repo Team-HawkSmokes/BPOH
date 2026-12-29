@@ -57,6 +57,8 @@ export default defineConfig({
           env: { TRUST_PROXY_HEADERS: 'true' },
           reuseExistingServer: !process.env.CI,
           timeout: 90_000,
+          // The layout previews 404 in production builds unless explicitly enabled.
+          env: { ...process.env, UI_KIT_PREVIEW: '1' },
         },
       ],
 })

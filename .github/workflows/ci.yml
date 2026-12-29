@@ -17,9 +17,10 @@ jobs:
     name: Lint, typecheck, test
     runs-on: ubuntu-latest
     steps:
+      # v6+ is required: this repository uses the SHA-256 object format, which actions/checkout@v4 cannot fetch.
       - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
@@ -38,8 +39,8 @@ jobs:
       COOKIE_SECRET: ci-only-cookie-secret-not-a-real-secret-0000
     steps:
       - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
@@ -49,7 +50,11 @@ jobs:
       - run: pnpm db:reset
       - run: pnpm db:test
       # Auth middleware against real Supabase tokens, JWKS and profiles (local stack only).
-      - run: pnpm --filter @remotebpo/api test:integration
+      - name: API integration tests
+        run: |
+          eval "$(pnpm exec supabase status -o env | grep -E '^(DB_URL)=')"
+          export DATABASE_URL="$DB_URL"
+          pnpm --filter @remotebpo/api test:integration
       # The built API starts against the local stack and reports ready.
       - name: API boots
         run: |
@@ -77,8 +82,8 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
@@ -117,7 +122,7 @@ jobs:
       - run: pnpm build
       - run: pnpm e2e:install
       - run: pnpm e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -129,19 +134,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: API image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/api/Dockerfile
           push: false
+          # Export the image into the local Docker store so the Trivy step can scan it.
           load: true
           tags: remotebpo-api:ci
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
       - name: Web image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/web/Dockerfile

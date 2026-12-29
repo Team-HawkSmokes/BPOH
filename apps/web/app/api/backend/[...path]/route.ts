@@ -56,6 +56,8 @@ function failure(status: number, code: string, message: string) {
 async function proxy(req: NextRequest, params: { path: string[] }) {
   const method = req.method.toUpperCase()
   // Only the same-origin browser app may turn its CSRF cookie into an upstream header.
+  // Compare against the request's Host header: `nextUrl.origin` reflects the socket we listen
+  // on in the standalone build (e.g. http://0.0.0.0:3000) and would reject every real origin.
   const origin = req.headers.get('origin')
   const site = req.headers.get('sec-fetch-site')
   if (!SAFE.has(method) && ((origin && origin !== req.nextUrl.origin) || site === 'cross-site' || site === 'same-site')) {

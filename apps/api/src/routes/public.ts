@@ -105,7 +105,7 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     return 'j.published_at desc nulls last, j.created_at desc'
   }
 
-  /** average / count / 5..1 distribution of a company's published reviews. */
+  /** average / count / 1..5 distribution of a company's published reviews. */
   async function reviewAggregate(companyId: string) {
     const { rows } = await deps.pool.query<{ rating: string | null; count: string; distribution: Record<string, number> }>(
       // One score per published review (the mean of its three ratings), then the overall mean,
