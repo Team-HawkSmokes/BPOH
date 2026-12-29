@@ -50,8 +50,8 @@ export default defineConfig({
           timeout: 90_000,
         },
         {
-          // The standalone server, as deployed (apps/web/scripts/start-standalone.mjs).
-          command: 'pnpm --filter @remotebpo/web start',
+          // `next start` does not work with `output: 'standalone'`; serve the built bundle, as deployed.
+          command: 'node scripts/serve-web-standalone.mjs',
           url: 'http://localhost:3000',
           // The test runner plays the role of the proxy that sets X-Real-IP.
           env: { TRUST_PROXY_HEADERS: 'true' },

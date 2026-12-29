@@ -12,12 +12,14 @@ import { JobCard } from '@/components/ui/JobCard'
 import { RatingStars } from '@/components/ui/RatingStars'
 import { serverApi } from '@/lib/server-api'
 import { toJobCard } from '@/lib/job-view'
+import { logoUrl } from '@/lib/format'
 
 type CompanyDetail = {
   company: {
     id: string
     name: string
     slug: string
+    logoPath: string | null
     description: string | null
     website: string | null
     industries: string[]
@@ -76,7 +78,7 @@ export default async function CompanyPage({ params }: Params) {
         </Link>
 
         <div className="company-hero" style={{ marginTop: 16 }}>
-          <CompanyLogo name={company.name} size="xlarge" />
+          <CompanyLogo name={company.name} src={logoUrl(company.logoPath)} size="xlarge" />
           <div style={{ flex: 1 }}>
             <h1>
               {company.name} <VerifiedBadge label="Verified employer" />

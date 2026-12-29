@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { AlertTriangle, CheckCircle2, Flag, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { reportTargetTypeSchema } from '@remotebpo/shared'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 import { Button } from '@/components/ui/Button'
 import { ReportForm } from '@/components/safety/ReportForm'
@@ -9,7 +10,14 @@ export const metadata: Metadata = {
   description: 'How RemoteBPO Hub verifies employers, protects candidates and handles reports.',
 }
 
-export default function SafetyPage() {
+type SearchParams = Promise<{ targetType?: string; targetId?: string }>
+
+export default async function SafetyPage({ searchParams }: { searchParams?: SearchParams }) {
+  // "Report this job" links here with the target preselected: /safety?targetType=job&targetId=…
+  const params = (await searchParams) ?? {}
+  const parsedTargetType = reportTargetTypeSchema.safeParse(params.targetType)
+  const initialTargetType = parsedTargetType.success ? parsedTargetType.data : undefined
+  const initialTargetId = params.targetId ?? ''
   return (
     <PublicLayout>
       <div className="legal">
@@ -69,7 +77,7 @@ export default function SafetyPage() {
           If something feels wrong, report it. You do not need to be sure: our team reviews every submission. You can also email
           trust@remotebpohub.example for urgent safety issues.
         </p>
-        <ReportForm />
+        <ReportForm initialTargetType={initialTargetType} initialTargetId={initialTargetId} />
 
         <p style={{ marginTop: 28 }}>
           <ShieldCheck size={15} aria-hidden="true" /> RemoteBPO Hub never charges candidates and never asks for payment details

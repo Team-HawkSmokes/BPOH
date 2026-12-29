@@ -57,6 +57,8 @@ export function VerificationPanel() {
 
   const data = verification.data!
   const canSubmit = data.canResubmit
+  // The Business email input shows the account email until the user edits it.
+  const effectiveBusinessEmail = businessEmail.trim() || (emailTouched ? '' : (me.data?.email ?? ''))
 
   async function upload(file: File) {
     setError(null)
@@ -80,7 +82,7 @@ export function VerificationPanel() {
     setNotice(null)
     const payload = {
       documentPaths: documents.map((document) => document.path),
-      businessEmail: businessEmail.trim(),
+      businessEmail: effectiveBusinessEmail.trim(),
       businessDomain: businessDomain.trim(),
       registrationNumber: registrationNumber.trim() || undefined,
       notes: notes.trim() || undefined,
@@ -265,7 +267,7 @@ export function VerificationPanel() {
               </div>
 
               <div className="form-actions">
-                <Button type="submit" disabled={busy || documents.length === 0 || !businessEmail.trim()}>
+                <Button type="submit" disabled={busy || documents.length === 0 || !effectiveBusinessEmail.trim()}>
                   <UploadCloud size={15} aria-hidden="true" /> Submit for review
                 </Button>
               </div>

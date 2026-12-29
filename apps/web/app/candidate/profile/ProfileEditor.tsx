@@ -119,6 +119,10 @@ export function ProfileEditor() {
       setSaveState('saving')
       try {
         const { workspace, ...fields } = patch
+        if (Array.isArray(fields.education)) {
+          // Rows added with "Add education" but not yet completed are invalid (institution is required).
+          fields.education = fields.education.filter((entry) => typeof entry.institution === 'string' && entry.institution.trim() !== '')
+        }
         if (Object.keys(fields).length) await api('candidate/profile', { method: 'PATCH', body: fields })
         if (workspace !== undefined) await api('candidate/workspace', { method: 'PUT', body: { workspace } })
         setSaveState(Object.keys(pending.current).length ? 'saving' : 'saved')

@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <AuthShell
       title="Welcome back"
       subtitle="Sign in to track applications, message employers and keep your profile current."
-      asideTitle="Verified work, without the guesswork."
+      asideTitle={<>Verified work, without the <em>guesswork.</em></>}
       asideCopy="RemoteBPO Hub checks the business behind every listing, so you can focus on finding the right role."
       points={['Profile match scores for every role', 'Applications snapshot your profile automatically']}
       footer={

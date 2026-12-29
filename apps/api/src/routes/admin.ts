@@ -530,13 +530,17 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       const { rows } = await deps.pool.query<{
         id: string
         reporter_id: string | null
+        reporter_role: string | null
         target_type: string
         target_id: string
         reason: string
         status: string
-      }>(`select id, reporter_id, target_type, target_id, reason, status from public.reports where id = $1`, [
-        (req.valid!.params as { id: string }).id,
-      ])
+      }>(
+        `select r.id, r.reporter_id, p.role::text as reporter_role, r.target_type, r.target_id, r.reason, r.status
+         from public.reports r left join public.profiles p on p.id = r.reporter_id
+         where r.id = $1`,
+        [(req.valid!.params as { id: string }).id],
+      )
       const report = rows[0]
       if (!report) throw new AppError(404, 'not_found', 'Report not found.')
 
@@ -603,6 +607,8 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
         ip: req.ip,
       })
       if (report.reporter_id) {
+        // Settings live under a role-based path in the web app.
+        const settingsBase = report.reporter_role === 'employer' ? '/employer' : '/candidate'
         await notifyUser(deps, {
           userId: report.reporter_id,
           type: 'report_resolved',
@@ -613,8 +619,8 @@ export function adminRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
               action === 'dismiss'
                 ? 'We reviewed your report and did not find a policy violation, so no action was taken.'
                 : 'We reviewed your report and took action. Thank you for helping keep RemoteBPO Hub safe.',
-            url: `${deps.config.webUrl}/settings/reports`,
-            actionLabel: 'View your reports',
+            url: `${deps.config.webUrl}${settingsBase}/settings`,
+            actionLabel: 'Open your settings',
           },
         })
       }

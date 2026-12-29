@@ -62,7 +62,8 @@
 .hero {
   background: var(--color-ink);
   color: #fff;
-  border-radius: 0 0 var(--radius-hero) var(--radius-hero);
+  /* The dark trust strip continues immediately below the hero. */
+  border-radius: 0;
   position: relative;
   overflow: hidden;
 }
@@ -144,6 +145,7 @@
 }
 .hero-panel h2 {
   font-size: 16px;
+  grid-column: 1 / -1;
 }
 .hero-stat {
   display: flex;
@@ -203,6 +205,43 @@
   color: var(--color-muted);
   font-size: 14px;
   line-height: 1.6;
+}
+/* Employer benefits: a balanced 4/2/1 grid with aligned icon, title and body rows. */
+.steps-grid.employer-benefits-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.employer-benefits-grid .step-card {
+  display: grid;
+  grid-template-rows: 34px auto auto;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.employer-benefits-grid .step-number,
+.employer-benefits-grid .step-card h3 {
+  margin-bottom: 0;
+}
+.employer-benefits-grid .step-card h3 {
+  line-height: 1.3;
+}
+@media (min-width: 601px) {
+  .steps-grid.employer-benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .employer-benefits-grid .step-card {
+    grid-template-rows: 34px minmax(2.8rem, auto) 1fr;
+  }
+  @supports (grid-template-rows: subgrid) {
+    .employer-benefits-grid .step-card {
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
+  }
+}
+@media (min-width: 1101px) {
+  .steps-grid.employer-benefits-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .cta-band {
   margin-top: 48px;
@@ -482,21 +521,17 @@
 
 /* ---------- Auth ---------- */
 .auth-shell {
-  min-height: calc(100vh - 72px);
+  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   background: var(--color-canvas);
 }
 .auth-aside {
   background: var(--color-ink);
   color: #fff;
-  padding: 64px max(32px, calc((100% - 520px) / 2));
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 22px;
   position: relative;
-  overflow: hidden;
+  min-width: 0;
 }
 .auth-aside::after {
   content: '';
@@ -506,9 +541,42 @@
   background-size: 30px 16px;
   pointer-events: none;
 }
-.auth-aside > * {
-  position: relative;
+.auth-aside-inner {
+  position: sticky;
+  top: 0;
   z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 40px max(32px, calc((100% - 520px) / 2)) 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 22px;
+}
+.auth-aside .logo {
+  color: #fff;
+}
+.auth-aside .logo-mark {
+  border: 1px solid var(--color-sage-cool);
+}
+.auth-aside .logo b {
+  color: var(--color-control-line);
+}
+.auth-aside h1 em {
+  color: var(--color-lime);
+  font-style: normal;
+}
+.auth-mobile-brand {
+  display: none;
+}
+/* Keep all trust copy reachable on unusually short desktop viewports. */
+@media (max-height: 560px) {
+  .auth-aside-inner {
+    position: static;
+    min-height: 0;
+    padding-block: 32px;
+  }
 }
 .auth-aside h1 {
   font-size: 36px;
@@ -542,7 +610,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 24px;
+  padding: 32px 24px;
+  min-width: 0;
 }
 .auth-card {
   width: 100%;
@@ -566,7 +635,14 @@
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+}
+/* The shared field margin duplicates the flex gap inside authentication forms. */
+.auth-form > .field {
+  margin-bottom: 0;
+}
+.register-form {
+  gap: 12px;
 }
 .auth-alt {
   text-align: center;
@@ -591,44 +667,70 @@
 }
 .role-picker {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .role-option {
   border: 1px solid var(--color-control-line);
   border-radius: 10px;
-  padding: 14px;
+  padding: 12px;
   text-align: left;
   background: #fff;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
+  min-width: 0;
+}
+.role-option-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.role-option-heading svg {
+  flex: 0 0 auto;
+  color: var(--color-green-text);
+}
+.role-selected-icon {
+  margin-left: auto;
+}
+.role-option:hover {
+  background: var(--color-hover-sage);
 }
 .role-option b {
   font-size: 14px;
 }
 .role-option small {
-  font-size: 12px;
-  color: var(--color-muted);
-  line-height: 1.4;
+  font-size: 13px;
+  color: var(--color-ink-2);
+  line-height: 1.45;
 }
 .role-option[aria-pressed='true'] {
-  border-color: var(--color-ink);
-  background: var(--color-soft-surface);
-  box-shadow: inset 0 0 0 1px var(--color-ink);
+  border-color: var(--color-green-text);
+  background: var(--color-hover-sage);
+  box-shadow: inset 0 0 0 1px var(--color-green-text);
 }
 .password-rules {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 8px;
   list-style: none;
+  margin-top: -4px;
 }
 .password-rules li {
-  font-size: 11px;
-  color: var(--color-muted);
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-ink-2);
+  border: 1px solid var(--color-control-line);
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+.password-rules li svg {
+  flex: 0 0 auto;
 }
 .password-rules li.ok {
   color: var(--color-green-text);
@@ -1127,6 +1229,36 @@
   margin-top: 14px;
 }
 
+/* Employers: share the public header/footer content width without widening legal pages. */
+.employer-marketing {
+  max-width: 1200px;
+}
+.employer-marketing .cta-band > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.employer-marketing .cta-band h2 {
+  margin: 0;
+}
+.employer-marketing .cta-band p {
+  color: var(--color-control-line);
+}
+.employer-cta-actions {
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  gap: 10px;
+}
+.employer-cta-actions .btn {
+  white-space: normal;
+  text-align: center;
+}
+@media (min-width: 901px) {
+  .employer-cta-actions {
+    flex-wrap: nowrap;
+  }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .hero-inner {
@@ -1197,6 +1329,10 @@
   }
   .auth-aside {
     display: none;
+  }
+  .auth-mobile-brand {
+    display: block;
+    margin-bottom: 20px;
   }
   .steps-grid {
     grid-template-columns: 1fr;
@@ -1281,7 +1417,10 @@
     box-shadow: none;
   }
   .auth-main {
-    padding: 28px 16px;
+    padding: 24px 12px;
+  }
+  .role-picker {
+    grid-template-columns: 1fr;
   }
   .marketing {
     padding: 32px 16px 70px;

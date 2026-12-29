@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { CompanyCard } from '@/components/ui/CompanyCard'
 import { EmptyState } from '@/components/ui/States'
 import { serverApi } from '@/lib/server-api'
+import { logoUrl } from '@/lib/format'
 
 export const metadata: Metadata = {
   title: 'Verified companies',
@@ -15,6 +16,7 @@ type CompanyRow = {
   id: string
   name: string
   slug: string
+  logoPath: string | null
   industries: string[]
   ratingAvg: number
   ratingCount: number
@@ -66,6 +68,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                 company={{
                   href: `/companies/${company.slug}`,
                   name: company.name,
+                  logoUrl: logoUrl(company.logoPath),
                   verified: true,
                   industry: company.industries?.[0] ?? 'BPO services',
                   rating: company.ratingCount > 0 ? company.ratingAvg : undefined,

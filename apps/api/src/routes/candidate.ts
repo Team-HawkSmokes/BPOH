@@ -23,6 +23,7 @@ import {
 import type { AuthMiddleware } from '../auth/middleware'
 import { AppError } from '../errors'
 import { extensionForMime, detectMagicBytes } from '../storage'
+import { createRateLimiter, rateLimitPresets } from '../middleware/rate-limit'
 import { validated } from '../middleware/validate'
 import type { OpenApiRegistry } from '../openapi'
 import type { FeatureDeps } from '../features/context'
@@ -60,6 +61,7 @@ export function candidateRouter(registry: OpenApiRegistry, auth: AuthMiddleware,
   const router = Router()
   const route = registry.for(router, '/api/v1')
   const candidate = auth.protect('candidate')
+  const uploadLimiter = createRateLimiter(rateLimitPresets.uploads)
 
   async function profile(userId: string) {
     const row = await loadCandidateMatch(deps.pool, userId)
@@ -221,6 +223,7 @@ export function candidateRouter(registry: OpenApiRegistry, auth: AuthMiddleware,
       responses: { 200: { description: 'Signed upload URL', schema: resumeUploadResponseSchema } },
     },
     ...candidate,
+    uploadLimiter,
     async (req, res) => {
       const body = validated(req, 'body', resumeUploadRequestSchema)
       const extension = body.fileName.toLowerCase().slice(body.fileName.lastIndexOf('.'))

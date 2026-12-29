@@ -354,7 +354,7 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
     },
     auth.requireAuth,
     // An account pending deletion may still see itself, so the web app can offer the cancellation.
-    auth.requireNotSuspended,
+    auth.requireActiveAllowPendingDeletion,
     async (req, res) => {
       const account = await deps.accounts.findById(req.auth!.userId)
       if (!account) throw new AppError(401, 'invalid_token', 'Your session is invalid or has expired. Please sign in again.')

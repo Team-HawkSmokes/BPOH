@@ -37,8 +37,10 @@ function repairDirectoryLinks(dir) {
       try {
         statSync(path)
       } catch (error) {
-        if (error.code !== 'EPERM') throw error
         const target = resolve(dir, readlinkSync(path))
+        // Leave a dangling link for the next build to regenerate.
+        if (!existsSync(target)) continue
+        if (error.code !== 'EPERM') throw error
         if (lstatSync(target).isDirectory()) {
           unlinkSync(path)
           symlinkSync(target, path, 'junction')

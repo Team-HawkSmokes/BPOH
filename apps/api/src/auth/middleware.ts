@@ -89,13 +89,13 @@ export function createAuthMiddleware(deps: AuthDeps) {
   }
 
   /**
-   * Blocks suspended accounts only. Used by the few routes an account pending deletion still needs
-   * during its grace period: who am I, my data requests, and cancelling the deletion.
+   * Like `requireActive`, but lets accounts pending deletion through. Used only by
+   * GET /auth/me and the deletion routes, so a user can still see their account and cancel (or list)
+   * their deletion during the grace period.
    */
-  const requireNotSuspended: RequestHandler = (req, _res, next) => {
-    if (requireContext(req.auth).status === 'suspended') {
-      return next(new AppError(403, 'account_suspended', 'This account is suspended.'))
-    }
+  const requireActiveAllowPendingDeletion: RequestHandler = (req, _res, next) => {
+    const { status } = requireContext(req.auth)
+    if (status === 'suspended') return next(new AppError(403, 'account_suspended', 'This account is suspended.'))
     next()
   }
 
@@ -166,18 +166,5 @@ export function createAuthMiddleware(deps: AuthDeps) {
     return first ? [...chain, requireRole(first, ...rest)] : chain
   }
 
-  /** `protect()` for routes that stay open to an account pending deletion (grace period). */
-  const protectDuringDeletionGrace = (): RequestHandler[] => [requireAuth, requireNotSuspended, requireMfa]
-
-  return {
-    requireAuth,
-    requireActive,
-    requireNotSuspended,
-    requireMfa,
-    requireVerifiedEmail,
-    requireRole,
-    optionalAuth,
-    protect,
-    protectDuringDeletionGrace,
-  }
+  return { requireAuth, requireActive, requireActiveAllowPendingDeletion, requireMfa, requireVerifiedEmail, requireRole, optionalAuth, protect }
 }

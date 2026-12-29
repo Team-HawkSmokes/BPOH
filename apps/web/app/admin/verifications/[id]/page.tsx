@@ -43,9 +43,11 @@ export default async function VerificationDetailPage({ params }: { params: Promi
       subtitle={`Verification ${verification.status} · submitted ${formatDate(verification.submittedAt)}`}
       actions={
         <>
-          <Button href={`/companies/${verification.companySlug}`} size="small" variant="secondary" target="_blank">
-            <ExternalLink size={15} aria-hidden="true" /> Public page
-          </Button>
+          {verification.status === 'verified' ? (
+            <Button href={`/companies/${verification.companySlug}`} size="small" variant="secondary" target="_blank">
+              <ExternalLink size={15} aria-hidden="true" /> Public page
+            </Button>
+          ) : null}
           <Link href="/admin/verifications" className="small-text" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             <ArrowLeft size={15} aria-hidden="true" /> Queue
           </Link>

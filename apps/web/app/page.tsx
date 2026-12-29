@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import {
   ArrowRight,
@@ -17,6 +16,7 @@ import { JobCard } from '@/components/ui/JobCard'
 import { CompanyCard } from '@/components/ui/CompanyCard'
 import { serverApi } from '@/lib/server-api'
 import { toJobCard } from '@/lib/job-view'
+import { logoUrl } from '@/lib/format'
 
 export const metadata: Metadata = {
   // The root layout's title template does not apply to its own segment, so the home title is absolute.
@@ -29,6 +29,7 @@ type CompanyRow = {
   id: string
   name: string
   slug: string
+  logoPath: string | null
   industries: string[]
   ratingAvg: number
   ratingCount: number
@@ -94,16 +95,10 @@ export default async function HomePage() {
               <b>{stats?.candidateTrustScore != null ? `${stats.candidateTrustScore}%` : '-'}</b>
               <span>average employer rating from candidates</span>
             </div>
-            <Link
-              href="/safety"
-              style={{ color: 'var(--color-lime)', fontWeight: 700, fontSize: 13, display: 'inline-flex', gap: 6, alignItems: 'center' }}
-            >
-              How verification works <ArrowRight size={14} aria-hidden="true" />
-            </Link>
           </aside>
         </div>
       </section>
-      <TrustStrip reportSlaVerified={false} />
+      <TrustStrip reportSlaVerified={false} showNoApplicationFees={false} />
 
       <div className="home-section">
         <div className="section-head">
@@ -188,6 +183,7 @@ export default async function HomePage() {
                 company={{
                   href: `/companies/${company.slug}`,
                   name: company.name,
+                  logoUrl: logoUrl(company.logoPath),
                   verified: true,
                   industry: company.industries?.[0] ?? 'BPO services',
                   rating: company.ratingCount > 0 ? company.ratingAvg : undefined,
