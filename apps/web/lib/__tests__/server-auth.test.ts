@@ -26,6 +26,11 @@ describe('server authentication guard', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 401 })))
     await expect(requireUser('candidate')).rejects.toThrow('redirect:/login?next=%2Fcandidate%2Fprofile%3Fstep%3D2')
   })
+  it('offers a retry, not a sign-in form, when middleware could not refresh the session', async () => {
+    state.cookies = { rb_refresh: 'still-valid' }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 401 })))
+    await expect(requireUser('candidate')).rejects.toThrow('redirect:/session-unavailable?next=%2Fcandidate%2Fprofile%3Fstep%3D2')
+  })
   it('keeps cross-role guards in place', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ role: 'employer', homePath: '/employer/dashboard', mfa: { enrolled: false, level: 'aal1' } }))))
     await expect(requireUser('candidate')).rejects.toThrow('redirect:/employer/dashboard')

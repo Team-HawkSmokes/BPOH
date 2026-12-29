@@ -1,16 +1,21 @@
-import { cookies, headers } from 'next/headers'
 import { cache } from 'react'
-import { safeNext } from './session'
+import { cookies, headers } from 'next/headers'
 import type { MeResponse } from '@remotebpo/shared'
 import { redirect } from 'next/navigation'
+import { forwardedHeaders } from './forwarding'
+import { needsRefresh, safeNext } from './session'
+import { ACCESS_COOKIE, REFRESH_COOKIE } from './session-cookies'
 
 const API_URL = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/+$/, '')
 
 export type ServerResult<T> = { ok: true; data: T; status: number } | { ok: false; status: number; error: unknown }
 
-/** Server-side API call that forwards the browser's session cookies. Never used in client components. */
+/**
+ * Server-side API call that forwards the browser's session cookies, address and scheme. Never used
+ * in client components. An expired access token has already been refreshed by middleware.ts.
+ */
 export async function serverApi<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<ServerResult<T>> {
-  const store = await cookies()
+  const [store, incoming] = await Promise.all([cookies(), headers()])
   const cookieHeader = store
     .getAll()
     .map((cookie) => `${cookie.name}=${cookie.value}`)
@@ -20,6 +25,7 @@ export async function serverApi<T>(path: string, options: { method?: string; bod
       method: options.method ?? 'GET',
       headers: {
         accept: 'application/json',
+        ...forwardedHeaders(incoming),
         ...(cookieHeader ? { cookie: cookieHeader } : {}),
         ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
       },
@@ -35,9 +41,14 @@ export async function serverApi<T>(path: string, options: { method?: string; bod
   }
 }
 
+/**
+ * The signed-in user, or null for guests (no session cookies, or the API answers 401). Any other
+ * failure throws, so a busy or unreachable API is never mistaken for a signed-out user. Cached per
+ * request (header, page and layout share it).
+ */
 export const getMe = cache(async (): Promise<MeResponse | null> => {
   const store = await cookies()
-  if (!store.get('rb_access') && !store.get('rb_refresh')) return null
+  if (!store.get(ACCESS_COOKIE) && !store.get(REFRESH_COOKIE)) return null
   const result = await serverApi<MeResponse>('auth/me')
   if (result.ok) return result.data
   if (result.status === 401) return null
@@ -49,6 +60,12 @@ export async function requireUser(role: 'candidate' | 'employer' | 'admin', next
   const me = await getMe()
   if (!me) {
     const returnTo = safeNext(next ?? (await headers()).get('x-bpoh-return-to'))
+    // middleware.ts replaces or removes these cookies unless the refresh could not be answered (API
+    // busy or down). The session may still be valid then, so offer a retry instead of a sign-in form.
+    const store = await cookies()
+    if (store.get(REFRESH_COOKIE) && needsRefresh(store.get(ACCESS_COOKIE)?.value)) {
+      redirect(`/session-unavailable?next=${encodeURIComponent(returnTo)}`)
+    }
     redirect(`/login?next=${encodeURIComponent(returnTo)}`)
   }
   if (me.role !== role) redirect(me.homePath)

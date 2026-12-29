@@ -33,5 +33,3 @@ export function useApi<T>(path: string | null) {
 
   return { ...state, reload, setData: (data: T) => setState({ data, loading: false, error: null }) }
 }
-
-export { timeAgo, formatDate } from './date-format'

@@ -135,4 +135,5 @@ export const dataRequestStatusLabels: Record<DataRequestStatus, string> = {
   processing: 'Processing',
   completed: 'Completed',
   failed: 'Failed',
+  cancelled: 'Cancelled',
 }

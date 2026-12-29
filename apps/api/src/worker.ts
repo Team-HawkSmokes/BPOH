@@ -91,7 +91,8 @@ const sendJobAlerts: Job = {
       }
       if (typeof filters.process === 'string' && filters.process) {
         params.push(filters.process)
-        where.push(`j.process_type = $${params.length}`)
+        // Saved filters are stored as entered; an unknown value matches nothing instead of failing the enum cast.
+        where.push(`j.process_type::text = $${params.length}`)
       }
       const { rows: jobs } = await deps.pool.query<{ id: string; title: string; company_name: string; slug: string }>(
         `select j.id, j.title, c.name as company_name, j.slug

@@ -35,13 +35,13 @@ describe('same-origin session proxy', () => {
     expect(response.cookies.get('rb_refresh')?.httpOnly).toBe(true)
   })
   it('restores a session once before replaying a request rejected by authentication', async () => {
-    const fetch = vi.fn().mockResolvedValueOnce(json({}, 401)).mockResolvedValueOnce(json({ csrfToken: 'valid-csrf' })).mockResolvedValueOnce(json({ session: session() })).mockResolvedValueOnce(json({ fullName: 'Candidate' }))
+    const fetch = vi.fn().mockResolvedValueOnce(json({}, 401)).mockResolvedValueOnce(json({ session: session() })).mockResolvedValueOnce(json({ fullName: 'Candidate' }))
     vi.stubGlobal('fetch', fetch)
     const response = await GET(new NextRequest('http://localhost:3000/api/backend/candidate/profile', { headers: { cookie: 'rb_refresh=old' } }), context('candidate/profile'))
     expect(response.status).toBe(200)
     expect(response.cookies.get('rb_access')?.value).toBe('new-access')
-    expect(fetch).toHaveBeenCalledTimes(4)
-    expect((fetch.mock.calls[3]?.[1].headers as Headers).get('cookie')).toContain('rb_access=new-access')
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect((fetch.mock.calls[2]?.[1].headers as Headers).get('cookie')).toContain('rb_access=new-access')
   })
   it.each([403, 500])('never replays business or role failures (%s)', async (status) => {
     const fetch = vi.fn().mockResolvedValue(json({}, status))
@@ -60,6 +60,12 @@ describe('same-origin session proxy', () => {
   it('keeps browser credentials when refresh is temporarily unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json({}, 401)).mockResolvedValueOnce(json({}, 503)))
     const response = await GET(new NextRequest('http://localhost:3000/api/backend/auth/me', { headers: { cookie: 'rb_refresh=temporary' } }), context('auth/me'))
+    expect(response.status).toBe(503)
+    expect(response.cookies.get('rb_refresh')).toBeUndefined()
+  })
+  it('keeps the cookies when signing out fails, because the session still exists', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({}, 503)))
+    const response = await POST(new NextRequest('http://localhost:3000/api/backend/auth/logout', { method: 'POST', headers: { cookie: 'rb_access=a; rb_refresh=r' } }), context('auth/logout'))
     expect(response.status).toBe(503)
     expect(response.cookies.get('rb_refresh')).toBeUndefined()
   })

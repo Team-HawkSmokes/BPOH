@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { usePreHydrationValue } from '@/lib/use-pre-hydration-value'
 
 type FieldShellProps = {
   id: string
@@ -56,10 +57,11 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
 ) {
   const autoId = useId()
   const inputId = id ?? autoId
+  const inputRef = usePreHydrationValue(rest.value, rest.onChange, ref)
   return (
     <FieldShell id={inputId} label={label} hint={hint} error={error} className={containerClassName}>
       <input
-        ref={ref}
+        ref={inputRef}
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(inputId, error, hint)}
@@ -77,10 +79,11 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
 ) {
   const autoId = useId()
   const inputId = id ?? autoId
+  const textareaRef = usePreHydrationValue(rest.value, rest.onChange, ref)
   return (
     <FieldShell id={inputId} label={label} hint={hint} error={error} className={containerClassName}>
       <textarea
-        ref={ref}
+        ref={textareaRef}
         id={inputId}
         rows={rows}
         aria-invalid={error ? true : undefined}

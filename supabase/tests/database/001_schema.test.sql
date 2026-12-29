@@ -1,6 +1,6 @@
 -- Schema guards: RLS everywhere, required indexes, constraints and storage buckets.
 begin;
-select plan(24);
+select plan(25);
 
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -89,6 +89,11 @@ select is(
      and (allowed_mime_types is null or cardinality(allowed_mime_types) = 0)),
   0,
   'every bucket has a MIME allow-list'
+);
+
+select enum_has_labels(
+  'public', 'data_request_status', array['pending', 'processing', 'completed', 'failed', 'cancelled'],
+  'a deletion request can be recorded as cancelled'
 );
 
 select * from finish();

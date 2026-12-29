@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { needsRefresh, safeNext } from '../session'
-import { refreshSession } from '../session-server'
+import { refreshSessionShared } from '../session-cookies'
 
 afterEach(() => vi.unstubAllGlobals())
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
@@ -15,19 +15,20 @@ describe('session restoration', () => {
     expect(needsRefresh(token)).toBe(false)
     expect(safeNext('/candidate/profile?step=2')).toBe('/candidate/profile?step=2')
   })
-  it('shares concurrent refreshes and sends valid double-submit CSRF to the backend', async () => {
+  it('shares concurrent refreshes and sends the token in the body, without cookies that would need CSRF', async () => {
     const session = { accessToken: 'private-access', refreshToken: 'private-refresh', expiresAt: Math.floor(Date.now() / 1000) + 3600 }
-    const fetch = vi.fn().mockResolvedValueOnce(json({ csrfToken: 'signed-csrf' })).mockResolvedValueOnce(json({ session }))
+    const fetch = vi.fn().mockResolvedValueOnce(json({ session }))
     vi.stubGlobal('fetch', fetch)
-    const a = refreshSession('rb_refresh=old; rb_csrf=stale')
-    const b = refreshSession('rb_refresh=old; rb_csrf=stale')
+    const a = refreshSessionShared('http://api', 'old', {})
+    const b = refreshSessionShared('http://api', 'old', {})
     expect(a).toBe(b)
-    expect(await a).toEqual({ ok: true, session, csrfToken: 'signed-csrf' })
-    expect(fetch).toHaveBeenCalledTimes(2)
-    expect(fetch.mock.calls[1]?.[1].headers).toMatchObject({ 'x-csrf-token': 'signed-csrf', cookie: 'rb_refresh=old; rb_csrf=signed-csrf' })
+    expect(await a).toEqual(session)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toEqual({ refreshToken: 'old' })
+    expect(fetch.mock.calls[0]?.[1].headers).not.toHaveProperty('cookie')
   })
-  it('preserves a temporary service failure as unavailable, not signed out', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({}, 503)))
-    expect(await refreshSession('rb_refresh=temporary')).toEqual({ ok: false, status: 503 })
+  it.each([429, 503])('preserves a temporary %s as unavailable, not signed out', async (status) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({}, status)))
+    await expect(refreshSessionShared('http://api', `temporary-${status}`, {})).rejects.toMatchObject({ name: 'RefreshUnavailableError', status })
   })
 })

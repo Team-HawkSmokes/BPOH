@@ -60,7 +60,7 @@ pnpm dev
 | `pnpm --filter @remotebpo/api test:integration` | API auth against the local stack: middleware with real Supabase tokens, register/verify/login, lockout, reset, sessions, MFA, emails via Mailpit (needs `db:start` + `db:reset`) |
 | `pnpm db:types` | Regenerate `packages/shared/src/database.types.ts` from the local schema |
 | `pnpm e2e` | Playwright journeys and axe scans against a seeded stack (see below) |
-| `pnpm e2e:install` | Install the Chromium browser used by Playwright (once per machine) |
+| `pnpm e2e:install` | Install Chromium (desktop project) and WebKit (mobile project) for Playwright (once per machine) |
 
 ### End-to-end tests
 
@@ -72,7 +72,7 @@ pnpm e2e:install
 pnpm e2e
 ```
 
-The suite signs in with seeded accounts, applies to a job, checks the employer view, opens each role's workspace and runs axe on the core public pages at 375 and 1440. It starts the built API and web servers itself; set `E2E_BASE_URL` to target staging instead. CI runs it in the `e2e` job.
+The suite signs in with seeded accounts, applies to a job, checks the employer view, opens each role's workspace and runs axe on the core public pages at 375 and 1440. It runs two projects, desktop Chromium and mobile WebKit (iPhone 13). It starts the built API and the standalone web server itself (`pnpm --filter @remotebpo/web start` runs `apps/web/scripts/start-standalone.mjs`, the same server the Docker image runs), so run `pnpm build` after code changes; set `E2E_BASE_URL` to target staging instead. Reports go to `playwright-report/` and `test-results/`, which are git-ignored. CI runs it in the `e2e` job.
 
 ### Docker
 

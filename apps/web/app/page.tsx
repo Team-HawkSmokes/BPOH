@@ -19,9 +19,8 @@ import { toJobCard } from '@/lib/job-view'
 import { logoUrl } from '@/lib/format'
 
 export const metadata: Metadata = {
-  // `absolute`: a page in the same segment as the root layout does not receive the layout's
-  // title template in Next 15.5, so the brand is stated explicitly here.
-  title: { absolute: 'Verified remote BPO jobs · RemoteBPO Hub' },
+  // The root layout's title template does not apply to its own segment, so the home title is absolute.
+  title: { absolute: 'Verified remote BPO jobs | RemoteBPO Hub' },
   description:
     'Find verified remote BPO roles and see the language, shift, tools and workspace requirements before you apply. No fees, ever.',
 }

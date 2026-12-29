@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { patchOf } from './patch'
 import {
   experienceLevelSchema,
   jobStatusSchema,
@@ -133,7 +134,8 @@ export const jobInputSchema = jobBaseSchema.superRefine((job, ctx) => {
 })
 export type JobInput = z.infer<typeof jobInputSchema>
 
-export const jobPatchSchema = jobBaseSchema.partial()
+/** Partial update (PATCH /employer/jobs/:id): only the fields the client sent. */
+export const jobPatchSchema = patchOf(jobBaseSchema)
 export type JobPatch = z.infer<typeof jobPatchSchema>
 
 export const jobPublishRequestSchema = z.object({

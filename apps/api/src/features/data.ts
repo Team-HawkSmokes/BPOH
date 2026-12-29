@@ -252,7 +252,7 @@ export async function requireCompany(pool: pg.Pool, userId: string, roles: strin
     `select ${COMPANY_COLUMNS}, m.member_role
      from public.company_members m
      join public.companies c on c.id = m.company_id
-     where m.user_id = $1 and m.member_role = any($2::text[])
+     where m.user_id = $1 and m.member_role = any($2::public.member_role[])
      order by c.created_at asc limit 1`,
     [userId, roles],
   )

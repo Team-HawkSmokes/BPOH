@@ -89,8 +89,9 @@ export function createAuthMiddleware(deps: AuthDeps) {
   }
 
   /**
-   * Like `requireActive`, but lets accounts pending deletion through. Used only by the
-   * deletion routes, so a user can still cancel (or list) their deletion during the grace period.
+   * Like `requireActive`, but lets accounts pending deletion through. Used only by
+   * GET /auth/me and the deletion routes, so a user can still see their account and cancel (or list)
+   * their deletion during the grace period.
    */
   const requireActiveAllowPendingDeletion: RequestHandler = (req, _res, next) => {
     const { status } = requireContext(req.auth)

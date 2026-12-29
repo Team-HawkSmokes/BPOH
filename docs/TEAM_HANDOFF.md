@@ -115,6 +115,9 @@ Browser ──► Vercel (apps/web) ──/api/backend/*──► Render (apps/a
 | API on free plan | Cold starts of about 50 s | Upgrade to Starter |
 | Supabase free plan | No point-in-time recovery | Upgrade before real users |
 
+- ~~Docker / Supabase / Postgres were unavailable in the build environment.~~ Resolved in Phase 13 (2026-12-07): migrations, `db:reset`, pgTAP, API integration (now covering every OpenAPI route against the seeded stack), and the Playwright suite in desktop Chromium and mobile WebKit all run against the local stack. The fixes are listed in `docs/DECISIONS.md` (2026-12-07 rows).
+- Still open: a staging deploy has not been run, and the in-memory rate limiter needs a shared store before the API runs with more than one replica.
+
 ---
 
 ## 7. Suggested Next Phase Workflow for the Team

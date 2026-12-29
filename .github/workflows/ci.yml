@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -141,8 +144,8 @@ jobs:
           # Export the image into the local Docker store so the Trivy step can scan it.
           load: true
           tags: remotebpo-api:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
       - name: Web image
         uses: docker/build-push-action@v7
         with:
@@ -151,17 +154,19 @@ jobs:
           push: false
           load: true
           tags: remotebpo-web:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
       - name: Trivy scan - API image
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: remotebpo-api:ci
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: '1'
       - name: Trivy scan - web image
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: remotebpo-web:ci
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: '1'

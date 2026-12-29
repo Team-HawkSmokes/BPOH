@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 
-export const metadata: Metadata = { title: 'About RemoteBPO Hub' }
+export const metadata: Metadata = { title: 'About' }
 
 export default function AboutPage() {
   return (

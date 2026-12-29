@@ -67,7 +67,7 @@ export async function notifyCompany(
   input: { type: NotificationEvent; payload: Record<string, unknown>; email?: NotificationEmail },
 ): Promise<void> {
   const { rows } = await deps.pool.query<{ user_id: string }>(
-    `select user_id from public.company_members where company_id = $1 and member_role = any($2::text[])`,
+    `select user_id from public.company_members where company_id = $1 and member_role = any($2::public.member_role[])`,
     [companyId, roles],
   )
   await Promise.all(rows.map((row) => notifyUser(deps, { userId: row.user_id, ...input })))

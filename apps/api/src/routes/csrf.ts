@@ -7,7 +7,7 @@ import type { OpenApiRegistry } from '../openapi'
  * `GET /csrf`: returns the caller's CSRF token, issuing a new one (and the `rb_csrf` cookie) when
  * there is no valid one yet. The web app echoes it in `x-csrf-token` on cookie-authenticated writes.
  */
-export function csrfRouter(registry: OpenApiRegistry, opts: { secret: string; secureCookies: boolean }) {
+export function csrfRouter(registry: OpenApiRegistry, opts: { secret: string }) {
   const router = Router()
   registry.for(router, '/api/v1')(
     {
@@ -21,7 +21,7 @@ export function csrfRouter(registry: OpenApiRegistry, opts: { secret: string; se
     (req, res) => {
       const existing = (req.cookies as Record<string, string | undefined>)[CSRF_COOKIE]
       const csrfToken = existing && isValidCsrfToken(existing, opts.secret) ? existing : issueCsrfToken(opts.secret)
-      if (csrfToken !== existing) res.cookie(CSRF_COOKIE, csrfToken, csrfCookieOptions(opts.secureCookies))
+      if (csrfToken !== existing) res.cookie(CSRF_COOKIE, csrfToken, csrfCookieOptions(req.secure))
       res.setHeader('Cache-Control', 'no-store')
       res.json({ csrfToken })
     },

@@ -4,10 +4,12 @@ import { afterEach, vi } from 'vitest'
 
 // App Router hooks are not available outside Next.js; tests control the pathname through this mock.
 export const navigation = { pathname: '/' }
+/** The router every component gets, so tests can assert navigation calls. */
+export const router = { push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), refresh: vi.fn() }
 
 vi.mock('next/navigation', () => ({
   usePathname: () => navigation.pathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => router,
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -27,6 +29,8 @@ globalThis.IntersectionObserver ??= NoopIntersectionObserver as unknown as typeo
 
 afterEach(() => {
   cleanup()
+  for (const fn of Object.values(router)) fn.mockReset()
   navigation.pathname = '/'
-  document.body.style.overflow = ''
+  // Node-environment tests (middleware) have no DOM.
+  if (typeof document !== 'undefined') document.body.style.overflow = ''
 })

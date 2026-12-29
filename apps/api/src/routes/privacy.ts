@@ -163,7 +163,7 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
       method: 'post',
       path: '/me/delete',
       summary: 'Request account deletion (30-day grace period)',
-      description: 'The account is signed out immediately and anonymised by the worker after the grace period.',
+      description: 'The account can only view and cancel the deletion during the grace period; the worker then anonymises it.',
       tags: ['Privacy'],
       auth: true,
       request: { body: deleteSchema },
@@ -226,22 +226,34 @@ export function privacyRouter(registry: OpenApiRegistry, auth: AuthMiddleware, d
     ...memberOrPendingDeletion,
     async (req, res) => {
       const userId = req.auth!.userId
-      const { rows } = await deps.pool.query<{ id: string }>(
-        `select id from public.data_requests where user_id = $1 and type = 'delete' and status = 'pending'
-         order by requested_at desc limit 1`,
-        [userId],
-      )
-      if (!rows[0]) throw new AppError(404, 'not_found', 'No pending deletion request.')
-      await deps.pool.query(`update public.data_requests set status = 'cancelled', completed_at = now() where id = $1`, [
-        rows[0]!.id,
-      ])
-      await deps.pool.query(`update public.profiles set status = 'active' where id = $1`, [userId])
+      const client = await deps.pool.connect()
+      let requestId: string
+      try {
+        await client.query('begin')
+        const { rows } = await client.query<{ id: string }>(
+          `select id from public.data_requests where user_id = $1 and type = 'delete' and status = 'pending'
+           order by requested_at desc limit 1 for update`,
+          [userId],
+        )
+        if (!rows[0]) throw new AppError(404, 'not_found', 'No pending deletion request.')
+        requestId = rows[0].id
+        await client.query(`update public.data_requests set status = 'cancelled', completed_at = now() where id = $1`, [
+          requestId,
+        ])
+        await client.query(`update public.profiles set status = 'active' where id = $1 and status = 'pending_deletion'`, [userId])
+        await client.query('commit')
+      } catch (err) {
+        await client.query('rollback').catch(() => {})
+        throw err
+      } finally {
+        client.release()
+      }
       await audit(deps.pool, {
         actorId: userId,
         action: 'data.deletion_cancelled',
         targetType: 'user',
         targetId: userId,
-        metadata: { requestId: rows[0]!.id },
+        metadata: { requestId },
         ip: req.ip,
       })
       res.json({ status: 'active', message: 'Your account deletion was cancelled.' })

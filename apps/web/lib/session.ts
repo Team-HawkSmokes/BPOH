@@ -1,6 +1,4 @@
-export const ACCESS_COOKIE = 'rb_access'
-export const REFRESH_COOKIE = 'rb_refresh'
-export type Session = { accessToken: string; refreshToken: string; expiresAt: number }
+/** Pure session helpers (edge-, Node- and browser-safe). Cookies and refresh live in session-cookies.ts. */
 
 export function safeNext(path: string | null | undefined, fallback = '/') {
   if (!path?.startsWith('/')) return fallback
@@ -23,8 +21,4 @@ export function mergeCookies(header: string, values: Record<string, string>) {
   }))
   for (const [key, value] of Object.entries(values)) cookies.set(key, value)
   return [...cookies].map(([key, value]) => `${key}=${value}`).join('; ')
-}
-
-export function cookieOptions() {
-  return { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/' }
 }
