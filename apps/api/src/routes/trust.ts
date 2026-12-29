@@ -161,14 +161,16 @@ export function trustRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
       method: 'post',
       path: '/reports',
       summary: 'Report a job, company, user, review or message',
-      description: 'Reports are private, audited and reviewed against a 24-hour SLA.',
+      description:
+        'Reports are private, audited and reviewed against a 24-hour SLA. Anyone can file one; signed-in reports are linked to the reporter.',
       tags: ['Trust'],
-      auth: true,
+      // The public safety page accepts reports from visitors who are not signed in.
+      auth: false,
       rateLimited: true,
       request: { body: createReportSchema },
       responses: { 201: { description: 'Report created' } },
     },
-    ...member,
+    auth.optionalAuth,
     reportLimiter,
     async (req, res) => {
       const body = validated(req, 'body', createReportSchema)
@@ -189,10 +191,10 @@ export function trustRouter(registry: OpenApiRegistry, auth: AuthMiddleware, dep
         `insert into public.reports (reporter_id, target_type, target_id, reason, details)
          values ($1,$2,$3,$4,$5)
          returning id, status, sla_due_at, created_at`,
-        [req.auth!.userId, body.targetType, body.targetId, body.reason, body.details || null],
+        [req.auth?.userId ?? null, body.targetType, body.targetId, body.reason, body.details || null],
       )
       await audit(deps.pool, {
-        actorId: req.auth!.userId,
+        actorId: req.auth?.userId ?? null,
         action: 'report.created',
         targetType: body.targetType,
         targetId: body.targetId,

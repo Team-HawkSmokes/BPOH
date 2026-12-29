@@ -15,8 +15,11 @@ test.describe('Applications journey', () => {
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('Applying to Cloudstaff Pro')).toBeVisible()
+    // Step 1 (profile) -> step 2 (screening questions).
     await dialog.getByRole('button', { name: 'Continue' }).click()
-    await dialog.getByRole('button', { name: 'Continue' }).click()
+    // The seeded job asks one required screening question; it gates the next step.
+    await dialog.getByLabel(/When could you start/i).fill('Immediately.')
+    await dialog.getByRole('button', { name: 'Review application' }).click()
     await dialog.getByLabel(/I confirm the information/i).check()
     await dialog.getByRole('button', { name: /Submit application/i }).click()
 

@@ -14,7 +14,7 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "e2e": "playwright test",
-    "e2e:install": "playwright install --with-deps chromium",
+    "e2e:install": "playwright install --with-deps chromium webkit",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:status": "supabase status",

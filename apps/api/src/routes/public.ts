@@ -99,19 +99,22 @@ export function publicRouter(registry: OpenApiRegistry, auth: AuthMiddleware, de
     return 'j.published_at desc nulls last, j.created_at desc'
   }
 
-  /** average / count / 5..1 distribution of a company's published reviews. */
+  /** average / count / 1..5 distribution of a company's published reviews. */
   async function reviewAggregate(companyId: string) {
     const { rows } = await deps.pool.query<{ rating: string; count: string; distribution: Record<string, number> }>(
-      `select coalesce(round(avg((payment_reliability + training + management) / 3.0), 2), 0)::text as rating,
-              count(*)::text as count,
-              coalesce(jsonb_object_agg(bucket, n), '{}') as distribution
-       from (
-         select width_bucket((payment_reliability + training + management) / 3.0, 0.5, 5.5, 5) as b,
-                round((payment_reliability + training + management) / 3.0)::text as bucket, count(*)::int as n
+      `with base as (
+         select (payment_reliability + training + management) / 3.0 as score
          from public.reviews
          where company_id = $1 and status = 'published'
-         group by 1,2
-       ) d`,
+       ),
+       buckets as (
+         select round(score)::text as bucket, count(*)::int as n
+         from base
+         group by 1
+       )
+       select coalesce((select round(avg(score), 2) from base), 0)::text as rating,
+              coalesce((select sum(n) from buckets), 0)::text as count,
+              coalesce((select jsonb_object_agg(bucket, n) from buckets), '{}') as distribution`,
       [companyId],
     )
     return {

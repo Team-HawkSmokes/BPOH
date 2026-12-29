@@ -45,6 +45,8 @@ export default defineConfig({
           url: 'http://localhost:3000',
           reuseExistingServer: !process.env.CI,
           timeout: 90_000,
+          // The layout previews 404 in production builds unless explicitly enabled.
+          env: { ...process.env, UI_KIT_PREVIEW: '1' },
         },
       ],
 })

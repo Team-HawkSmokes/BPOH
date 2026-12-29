@@ -16,9 +16,14 @@ export async function DELETE(req: NextRequest, ctx: Context) { return proxy(req,
 /** Browser traffic stays same-origin. Session tokens only leave this handler as HTTP-only cookies. */
 async function proxy(req: NextRequest, params: { path: string[] }) {
   // Only the same-origin browser app may turn its CSRF cookie into an upstream header.
+  // Compare against the request's Host header: `nextUrl.origin` reflects the socket we listen
+  // on in the standalone build (e.g. http://0.0.0.0:3000) and would reject every real origin.
   const origin = req.headers.get('origin')
   const site = req.headers.get('sec-fetch-site')
-  if (!SAFE.has(req.method.toUpperCase()) && ((origin && origin !== req.nextUrl.origin) || site === 'cross-site' || site === 'same-site')) {
+  const proto = (req.headers.get('x-forwarded-proto') ?? '').split(',')[0] || req.nextUrl.protocol.replace(/:$/, '')
+  const expectedOrigin = req.headers.get('host') ? `${proto}://${req.headers.get('host')}` : null
+  const crossOrigin = Boolean(origin) && (expectedOrigin === null || origin !== expectedOrigin)
+  if (!SAFE.has(req.method.toUpperCase()) && (crossOrigin || site === 'cross-site' || site === 'same-site')) {
     return NextResponse.json({ error: { code: 'csrf_invalid', message: 'Your session could not be verified. Refresh the page and try again.' } }, { status: 403, headers: { 'cache-control': 'no-store' } })
   }
   const path = params.path.join('/')

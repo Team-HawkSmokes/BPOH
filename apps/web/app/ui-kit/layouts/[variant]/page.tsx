@@ -11,16 +11,16 @@ import { KIT_JOBS, KIT_USERS } from '../../fixtures'
 
 export const metadata: Metadata = { title: 'Layout preview', robots: { index: false, follow: false } }
 
+// Rendered per request: the production gate below is decided by the runtime environment
+// (the e2e suite enables it via UI_KIT_PREVIEW), so the previews must not be prerendered.
+export const dynamic = 'force-dynamic'
+
 const VARIANTS = ['public', 'candidate', 'employer', 'admin'] as const
 type Variant = (typeof VARIANTS)[number]
 
-export function generateStaticParams() {
-  return VARIANTS.map((variant) => ({ variant }))
-}
-
-/** Dev-only previews of the layout shells with kit fixtures (404 in production). */
+/** Dev-only previews of the layout shells with kit fixtures (404 in production unless UI_KIT_PREVIEW=1). */
 export default async function LayoutPreview({ params }: { params: Promise<{ variant: string }> }) {
-  if (process.env.NODE_ENV === 'production') notFound()
+  if (process.env.NODE_ENV === 'production' && process.env.UI_KIT_PREVIEW !== '1') notFound()
   const { variant } = await params
   if (!VARIANTS.includes(variant as Variant)) notFound()
   const v = variant as Variant
