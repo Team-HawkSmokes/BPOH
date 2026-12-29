@@ -21,6 +21,9 @@ export async function signIn(page: Page, email: string, password = SEED_PASSWORD
  * lands before the page has hydrated does nothing: keep tapping until the menu reports it is open.
  */
 export async function openMobileMenu(page: Page) {
+  // Pages with a loading.tsx first show a skeleton without the header. Wait for the header, or the
+  // check below sees no menu button on a phone and wrongly treats it as desktop.
+  await expect(page.getByRole('banner')).toBeVisible()
   const open = page.getByRole('button', { name: 'Open menu' })
   if (!(await open.isVisible())) return
   await expect(async () => {

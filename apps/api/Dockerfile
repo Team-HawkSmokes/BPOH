@@ -13,6 +13,8 @@ RUN pnpm --filter @remotebpo/api build \
  && pnpm --filter @remotebpo/api deploy --prod /app
 
 FROM node:22-alpine AS runtime
+# Take Alpine security fixes that are newer than the base image.
+RUN apk upgrade --no-cache
 # The app runs with node only. Remove the package managers that ship with the base image
 # (npm bundles its own node-tar etc.), so they are not in the runtime image or its scan.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
