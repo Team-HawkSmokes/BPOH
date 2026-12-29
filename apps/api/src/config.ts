@@ -7,6 +7,8 @@ const optionalUrl = z.preprocess((v) => (v === '' ? undefined : v), z.url({ prot
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
+  DATABASE_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(2000),
+  AUTH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(5000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Public base URL of this API (used in the OpenAPI document). Defaults to http://localhost:PORT. */
   API_URL: optionalUrl,
@@ -29,8 +31,8 @@ const envSchema = z.object({
   COOKIE_SECRET: z.string().min(32, 'must be at least 32 characters'),
   /** Public base URL of the web app; emailed links point here. */
   WEB_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
-  /** Transactional email provider. `smtp` locally (the Supabase stack's Mailpit). */
-  EMAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
+  /** Transactional email provider. `smtp` locally (the Supabase stack's Mailpit). `none` = email off (nothing sent, SMTP settings kept). */
+  EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'none']).default('smtp'),
   EMAIL_FROM: z.string().min(3).default('RemoteBPO Hub <no-reply@remotebpo.test>'),
   SMTP_HOST: z.string().min(1).default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().positive().default(54325),
@@ -50,11 +52,14 @@ export type EmailConfig = {
   provider:
     | { kind: 'smtp'; host: string; port: number; secure: boolean; user?: string; pass?: string }
     | { kind: 'resend'; apiKey: string }
+    | { kind: 'none' }
 }
 
 export type Config = {
   nodeEnv: 'development' | 'test' | 'production'
   port: number
+  databaseConnectTimeoutMs: number
+  authTimeoutMs: number
   apiUrl: string
   logLevel: z.infer<typeof envSchema>['LOG_LEVEL']
   corsOrigins: string[]
@@ -83,6 +88,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
+    databaseConnectTimeoutMs: e.DATABASE_CONNECT_TIMEOUT_MS,
+    authTimeoutMs: e.AUTH_TIMEOUT_MS,
     apiUrl: (e.API_URL ?? `http://localhost:${e.PORT}`).replace(/\/+$/, ''),
     logLevel: e.LOG_LEVEL,
     corsOrigins: e.CORS_ORIGIN.split(',')
@@ -101,7 +108,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       provider:
         e.EMAIL_PROVIDER === 'resend'
           ? { kind: 'resend', apiKey: e.RESEND_API_KEY ?? '' }
-          : {
+          : e.EMAIL_PROVIDER === 'none'
+            ? { kind: 'none' }
+            : {
               kind: 'smtp',
               host: e.SMTP_HOST,
               port: e.SMTP_PORT,

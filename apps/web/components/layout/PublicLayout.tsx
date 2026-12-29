@@ -17,13 +17,17 @@ type PublicLayoutProps = {
  * with the page through getMe's per-request cache) so the header reflects a signed-in visitor.
  */
 export async function PublicLayout({ children, trustStrip = false, reportSlaVerified, footer = true }: PublicLayoutProps) {
-  const me = await getMe()
+  // A public page still renders when the account check fails; the header then offers a retry.
+  const account = await getMe().then(
+    (me) => ({ session: me ? { homePath: me.homePath } : null, unavailable: false }),
+    () => ({ session: null, unavailable: true }),
+  )
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Header session={me ? { homePath: me.homePath } : null} />
+      <Header session={account.session} accountUnavailable={account.unavailable} />
       {trustStrip ? <TrustStrip reportSlaVerified={reportSlaVerified} /> : null}
       <main id="main" tabIndex={-1}>
         {children}

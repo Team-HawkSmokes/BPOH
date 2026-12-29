@@ -3,6 +3,8 @@ import { cookies, headers } from 'next/headers'
 import type { MeResponse } from '@remotebpo/shared'
 import { redirect } from 'next/navigation'
 import { forwardedHeaders } from './forwarding'
+import { needsRefresh, safeNext } from './session'
+import { ACCESS_COOKIE, REFRESH_COOKIE } from './session-cookies'
 
 const API_URL = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/+$/, '')
 
@@ -39,16 +41,33 @@ export async function serverApi<T>(path: string, options: { method?: string; bod
   }
 }
 
-/** The signed-in user, or null for guests. Cached per request (header, page and layout share it). */
+/**
+ * The signed-in user, or null for guests (no session cookies, or the API answers 401). Any other
+ * failure throws, so a busy or unreachable API is never mistaken for a signed-out user. Cached per
+ * request (header, page and layout share it).
+ */
 export const getMe = cache(async (): Promise<MeResponse | null> => {
+  const store = await cookies()
+  if (!store.get(ACCESS_COOKIE) && !store.get(REFRESH_COOKIE)) return null
   const result = await serverApi<MeResponse>('auth/me')
-  return result.ok ? result.data : null
+  if (result.ok) return result.data
+  if (result.status === 401) return null
+  throw new Error('Your account could not be checked. Please try again in a moment.')
 })
 
 /** Loads the caller or redirects: unauthenticated to /login, wrong role to their own workspace. */
 export async function requireUser(role: 'candidate' | 'employer' | 'admin', next?: string): Promise<MeResponse> {
   const me = await getMe()
-  if (!me) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ''}`)
+  if (!me) {
+    const returnTo = safeNext(next ?? (await headers()).get('x-bpoh-return-to'))
+    // middleware.ts replaces or removes these cookies unless the refresh could not be answered (API
+    // busy or down). The session may still be valid then, so offer a retry instead of a sign-in form.
+    const store = await cookies()
+    if (store.get(REFRESH_COOKIE) && needsRefresh(store.get(ACCESS_COOKIE)?.value)) {
+      redirect(`/session-unavailable?next=${encodeURIComponent(returnTo)}`)
+    }
+    redirect(`/login?next=${encodeURIComponent(returnTo)}`)
+  }
   if (me.role !== role) redirect(me.homePath)
   if (me.mfa.enrolled && me.mfa.level !== 'aal2') redirect('/mfa')
   return me

@@ -8,6 +8,18 @@ import { createLogger } from '../logger'
 import { buildApp, testConfig } from './helpers'
 
 describe('auth rate limiter (10/min/IP)', () => {
+  it('keeps session reads out of the login budget while retaining both limits', async () => {
+    const app = buildApp()
+    const ip = '203.0.113.90'
+    for (let i = 0; i < 15; i++) {
+      expect((await request(app).get('/api/v1/auth/me').set('X-Forwarded-For', ip)).status).toBe(401)
+    }
+    for (let i = 0; i < 10; i++) {
+      expect((await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})).status).toBe(400)
+    }
+    expect((await request(app).post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({})).status).toBe(429)
+    expect((await request(app).get('/api/v1/auth/me').set('X-Forwarded-For', ip)).status).toBe(401)
+  })
   it('allows 10 requests, then returns 429 in the standard error shape with Retry-After', async () => {
     const app = buildApp()
     const ip = '203.0.113.10'

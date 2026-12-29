@@ -9,6 +9,23 @@
 @import '../styles/kit.css';
 @import '../styles/pages.css';
 
+/* Shared by the public header and workspace navigation. */
+.workspace-logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface, #fff);
+}
+.workspace-logout:hover { background: var(--color-sage-pale); }
+.workspace-logout:disabled { opacity: .6; cursor: wait; }
+
 /*
  * RemoteBPO Hub design tokens (BUILD_SPEC §4), ported from design-reference/src/index.css.
  * Rule: lime is a background/accent only, never text on a light surface. Use --color-green-text for green text.

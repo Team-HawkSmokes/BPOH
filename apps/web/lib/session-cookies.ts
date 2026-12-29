@@ -4,6 +4,7 @@
  */
 export const ACCESS_COOKIE = 'rb_access'
 export const REFRESH_COOKIE = 'rb_refresh'
+const CSRF_COOKIE = 'rb_csrf'
 export const REFRESH_MAX_AGE = 60 * 60 * 24 * 30
 
 export type ApiSession = { accessToken: string; refreshToken: string; expiresAt?: number }
@@ -22,7 +23,7 @@ export function accessMaxAge(session: ApiSession, now = Date.now()) {
 }
 
 type CookieWriter = {
-  set(name: string, value: string, options: ReturnType<typeof sessionCookieOptions> & { maxAge: number }): unknown
+  set(name: string, value: string, options: Omit<ReturnType<typeof sessionCookieOptions>, 'httpOnly'> & { httpOnly: boolean; maxAge: number }): unknown
 }
 
 export function writeSessionCookies(cookies: CookieWriter, session: ApiSession, secure: boolean) {
@@ -33,11 +34,20 @@ export function writeSessionCookies(cookies: CookieWriter, session: ApiSession, 
 export function clearSessionCookies(cookies: CookieWriter, secure: boolean) {
   cookies.set(ACCESS_COOKIE, '', { ...sessionCookieOptions(secure), maxAge: 0 })
   cookies.set(REFRESH_COOKIE, '', { ...sessionCookieOptions(secure), maxAge: 0 })
+  cookies.set(CSRF_COOKIE, '', { ...sessionCookieOptions(secure), httpOnly: false, maxAge: 0 })
+}
+
+/** The API could not answer a refresh right now. The session may still be valid: never sign out on it. */
+export class RefreshUnavailableError extends Error {
+  constructor(readonly status: number) {
+    super(`session refresh failed with ${status}`)
+    this.name = 'RefreshUnavailableError'
+  }
 }
 
 /**
  * Exchanges a refresh token for a new session. Returns null when the API rejects it (signed out,
- * revoked, expired) and throws only when the API cannot be reached.
+ * revoked, expired) and throws when the API cannot be reached, fails or is rate limiting.
  */
 export async function refreshSession(
   apiUrl: string,
@@ -50,7 +60,7 @@ export async function refreshSession(
     body: JSON.stringify({ refreshToken }),
     cache: 'no-store',
   })
-  if (res.status >= 500) throw new Error(`session refresh failed with ${res.status}`)
+  if (res.status >= 500 || res.status === 429) throw new RefreshUnavailableError(res.status)
   if (!res.ok) return null
   const body = (await res.json().catch(() => null)) as { session?: ApiSession } | null
   return body?.session?.accessToken && body.session.refreshToken ? body.session : null

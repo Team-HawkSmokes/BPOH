@@ -122,3 +122,33 @@ describe('login: lockout and generic errors (in-memory fakes)', () => {
     expect(record).toHaveBeenCalledWith(expect.objectContaining({ email: 'a@b.test', success: false }))
   })
 })
+
+describe('session refresh failures', () => {
+  it.each([[400, 401], [401, 401], [429, 429], [403, 503]] as const)(
+    'maps upstream %s to %s without treating temporary failures as invalid credentials', async (upstream, expected) => {
+      const deps = unavailableAuthRoutes()
+      deps.gotrue = { ...deps.gotrue, refreshGrant: vi.fn().mockRejectedValue(new GoTrueError(upstream, 'test_error')) } as AuthRouteDeps['gotrue']
+      const app = buildApp({ authRoutes: deps, authRateLimit: 1000 })
+      const response = await request(app).post('/api/v1/auth/refresh').send({ refreshToken: 'synthetic-refresh-token' })
+      expect(response.status).toBe(expected)
+      expect(code(response)).toBe(expected === 401 ? 'invalid_token' : expected === 429 ? 'rate_limited' : 'service_unavailable')
+    },
+  )
+  it('requires signed CSRF before rotating a cookie-authenticated refresh token', async () => {
+    const deps = unavailableAuthRoutes()
+    const refresh = vi.fn()
+    deps.gotrue = { ...deps.gotrue, refreshGrant: refresh } as AuthRouteDeps['gotrue']
+    const app = buildApp({ authRoutes: deps, authRateLimit: 1000 })
+    const response = await request(app).post('/api/v1/auth/refresh').set('Cookie', 'rb_refresh=synthetic-refresh-token').send({})
+    expect(response.status).toBe(403)
+    expect(code(response)).toBe('csrf_invalid')
+    expect(refresh).not.toHaveBeenCalled()
+  })
+  it('does not claim logout succeeded when the auth provider rate limits revocation', async () => {
+    const deps = unavailableAuthRoutes()
+    deps.gotrue = { ...deps.gotrue, logout: vi.fn().mockRejectedValue(new GoTrueError(429, 'over_request_rate_limit')) } as AuthRouteDeps['gotrue']
+    const app = buildApp({ authRoutes: deps, authRateLimit: 1000 })
+    const response = await request(app).post('/api/v1/auth/logout').set('Authorization', `Bearer ${await signToken(users.candidate)}`)
+    expect(response.status).toBe(429)
+  })
+})

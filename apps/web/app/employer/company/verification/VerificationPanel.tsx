@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { Field, TextArea } from '@/components/ui/Field'
 import { FileUpload } from '@/components/ui/FileUpload'
 import { useApi } from '@/lib/use-api'
-import { formatDate } from '@/lib/format'
+import { formatDate } from '@/lib/date-format'
 
 type Document = { path: string; type?: string; name?: string }
 type RiskSignal = { code: string; label: string; severity: 'info' | 'warning' | 'high' }

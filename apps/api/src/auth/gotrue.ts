@@ -52,7 +52,7 @@ function toSession(raw: RawSession): GoTrueSession {
   }
 }
 
-export function createGoTrue(opts: { url: string; anonKey: string; serviceRoleKey: string }) {
+export function createGoTrue(opts: { url: string; anonKey: string; serviceRoleKey: string; timeoutMs?: number }) {
   const base = `${opts.url}/auth/v1`
 
   async function call<T>(
@@ -70,7 +70,7 @@ export function createGoTrue(opts: { url: string; anonKey: string; serviceRoleKe
         method,
         headers,
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
       })
     } catch {
       throw new AppError(503, 'service_unavailable', 'Sign-in is temporarily unavailable. Please try again.')

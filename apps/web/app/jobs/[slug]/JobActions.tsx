@@ -34,7 +34,7 @@ export function JobActions(props: Props) {
     </Button>
   ) : !props.candidate ? (
     <p className="small-text" style={{ color: 'var(--color-control-line)' }}>
-      Sign in with a candidate account to apply. <Link href="/login" style={{ color: 'var(--color-lime)' }}>Switch account</Link>
+      Sign in with a candidate account to apply. <Link href="/login?switch=1" style={{ color: 'var(--color-lime)' }}>Switch account</Link>
     </p>
   ) : (
     <Button onClick={() => setOpen(true)} wide>

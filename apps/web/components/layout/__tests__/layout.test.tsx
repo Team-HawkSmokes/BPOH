@@ -66,6 +66,16 @@ describe('Header session state', () => {
   })
 })
 
+describe('Header account check failure', () => {
+  it('offers a retry instead of presenting the visitor as a guest', async () => {
+    const user = userEvent.setup()
+    render(<Header accountUnavailable />)
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Retry account' })[0]!)
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('TrustStrip', () => {
   it('only shows the 24h report claim when it is verified', () => {
     const { rerender } = render(<TrustStrip />)
@@ -95,7 +105,7 @@ describe('WorkspaceLayout', () => {
       'Profile',
     ])
     expect(screen.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/candidate/notifications')
-    expect(screen.queryByRole('button', { name: 'Open navigation menu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toBeInTheDocument()
   })
 
   it('gives admin an ink nav, no tabs or bell, and a drawer menu that closes on Escape', async () => {

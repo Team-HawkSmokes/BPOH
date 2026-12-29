@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { fileURLToPath } from 'node:url'
 
 const isDev = process.env.NODE_ENV !== 'production'
 
@@ -33,6 +34,7 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   reactStrictMode: true,
   poweredByHeader: false,
   // The shared package ships TypeScript source.

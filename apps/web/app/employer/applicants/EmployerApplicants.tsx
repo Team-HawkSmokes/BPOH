@@ -14,7 +14,7 @@ import { SkeletonCard } from '@/components/ui/Skeleton'
 import { StatusChip } from '@/components/ui/StatusChip'
 import { Tabs } from '@/components/ui/Tabs'
 import { useApi } from '@/lib/use-api'
-import { timeAgo, formatDate } from '@/lib/format'
+import { timeAgo, formatDate } from '@/lib/date-format'
 
 type Snapshot = {
   fullName?: string

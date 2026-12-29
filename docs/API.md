@@ -97,7 +97,8 @@ Requests that use a Bearer header, or that carry no session cookie, are not cook
 
 | Scope | Limit | Key |
 |---|---|---|
-| Everything under `/api/v1/auth` except `GET /me`, `POST /logout` and `POST /logout-all` (session-only) | 10 per minute | IP |
+| Everything under `/api/v1/auth` except the session routes below | 10 per minute | IP |
+| `GET /auth/me`, `POST /auth/logout`, `POST /auth/logout-all` | 120 per minute | IP |
 | Apply | 20 per hour | user |
 | Messaging | 60 per minute | user |
 | Reports | 10 per hour | user |

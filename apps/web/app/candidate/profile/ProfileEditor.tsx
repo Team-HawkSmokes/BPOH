@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/Button'
 import { Field, Select } from '@/components/ui/Field'
 import { FileUpload } from '@/components/ui/FileUpload'
 import { ProgressRing } from '@/components/ui/ProgressRing'
-import { Stepper } from '@/components/ui/Stepper'
 import { Toggle } from '@/components/ui/Toggle'
 import { WeeklyAvailabilityGrid } from '@/components/ui/WeeklyAvailabilityGrid'
 import { useApi } from '@/lib/use-api'
@@ -105,31 +104,42 @@ export function ProfileEditor() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const pending = useRef<Record<string, unknown>>({})
-  const saving = useRef(0)
+  const saveChain = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     if (data) setForm(toForm(data))
   }, [data])
 
-  const flush = useCallback(async () => {
-    const patch = pending.current
-    pending.current = {}
-    if (Object.keys(patch).length === 0) return
-    saving.current += 1
-    setSaveState('saving')
-    try {
-      await api('candidate/profile', { method: 'PATCH', body: patch })
-      saving.current -= 1
-      if (saving.current === 0) {
-        setSaveState('saved')
+  const flush = useCallback(() => {
+    // Serialize saves so an older, slower request cannot overwrite newer edits.
+    saveChain.current = saveChain.current.then(async () => {
+      const patch = pending.current
+      pending.current = {}
+      if (Object.keys(patch).length === 0) return
+      setSaveState('saving')
+      try {
+        const { workspace, ...fields } = patch
+        if (Object.keys(fields).length) await api('candidate/profile', { method: 'PATCH', body: fields })
+        if (workspace !== undefined) await api('candidate/workspace', { method: 'PUT', body: { workspace } })
+        setSaveState(Object.keys(pending.current).length ? 'saving' : 'saved')
         setSaveError(null)
+      } catch (err) {
+        pending.current = { ...patch, ...pending.current }
+        setSaveState('error')
+        setSaveError(messageOf(err))
       }
-    } catch (err) {
-      saving.current -= 1
-      setSaveState('error')
-      setSaveError(messageOf(err))
-    }
+    })
+    return saveChain.current
   }, [])
+
+  useEffect(() => {
+    const scheduled = timers.current
+    return () => {
+      scheduled.forEach(clearTimeout)
+      scheduled.clear()
+      void flush()
+    }
+  }, [flush])
 
   function queue(key: string, value: unknown, delay = 700) {
     pending.current[key] = value
@@ -194,8 +204,10 @@ export function ProfileEditor() {
                 key={label}
                 className={index + 1 === step ? 'current' : index + 1 < step ? 'done' : undefined}
               >
-                <span>{index + 1}</span>
-                {label}
+                <button type="button" className="profile-step" aria-current={index + 1 === step ? 'step' : undefined} onClick={() => { void flush(); setStep(index + 1) }}>
+                  <span>{index + 1}</span>{' '}
+                  {label}
+                </button>
               </li>
             ))}
           </ol>
@@ -205,10 +217,11 @@ export function ProfileEditor() {
         </div>
 
         {saveState === 'error' && saveError ? (
-          <Alert tone="error" title="Autosave failed" description={saveError} iconSize={18} />
+          <Alert tone="error" title="Autosave failed" description={saveError} iconSize={18}
+            action={<Button size="small" variant="secondary" onClick={() => void flush()}>Retry save</Button>} />
         ) : null}
 
-        <Stepper steps={STEPS} current={step} label="Profile progress" />
+        <p className="small-text" aria-live="polite">Step {step} of {STEPS.length}: {STEPS[step - 1]}</p>
 
         {step === 1 ? (
           <section className="form-card">

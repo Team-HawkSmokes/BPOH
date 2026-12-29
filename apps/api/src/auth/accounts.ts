@@ -75,7 +75,7 @@ export function createAccounts(pool: pg.Pool) {
     },
 
     async recordPrivacyConsent(userId: string) {
-      await pool.query('update public.profiles set privacy_consented_at = now() where id = $1', [userId])
+      await pool.query('update public.profiles set privacy_consented_at = coalesce(privacy_consented_at, now()) where id = $1', [userId])
     },
 
     /** Ends every session (and with it every refresh token) of the user. */

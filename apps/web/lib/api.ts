@@ -20,11 +20,12 @@ function hasCsrfCookie() {
   return typeof document !== 'undefined' && document.cookie.split('; ').some((entry) => entry.startsWith('rb_csrf='))
 }
 
-export async function ensureCsrf(): Promise<void> {
-  if (hasCsrfCookie()) return
+export async function ensureCsrf(refresh = false): Promise<void> {
+  if (!refresh && hasCsrfCookie()) return
   csrfPromise ??= fetch('/api/backend/csrf', { credentials: 'same-origin', cache: 'no-store' })
-    .then(() => undefined)
-    .catch(() => undefined)
+    .then((response) => {
+      if (!response.ok) throw new ApiError(response.status, 'csrf_unavailable', 'Your session could not be refreshed. Please try again.')
+    })
     .finally(() => {
       csrfPromise = null
     })
@@ -38,6 +39,10 @@ type Options = {
 }
 
 export async function api<T = unknown>(path: string, options: Options = {}): Promise<T> {
+  return requestApi<T>(path, options, true)
+}
+
+async function requestApi<T>(path: string, options: Options, retryCsrf: boolean): Promise<T> {
   const method = options.method ?? 'GET'
   if (method !== 'GET') await ensureCsrf()
   const response = await fetch(`/api/backend/${path.replace(/^\/+/, '')}`, {
@@ -55,6 +60,12 @@ export async function api<T = unknown>(path: string, options: Options = {}): Pro
   const data = (await response.json().catch(() => null)) as
     | { error?: { code?: string; message?: string; fields?: Record<string, string | string[]> } }
     | null
+  // The API rejects invalid CSRF before executing the handler, so this specific rejection
+  // can be retried once after renewing cookies left by an old session or signing secret.
+  if (retryCsrf && method !== 'GET' && response.status === 403 && data?.error?.code === 'csrf_invalid') {
+    await ensureCsrf(true)
+    return requestApi<T>(path, options, false)
+  }
   if (!response.ok) {
     const error = data?.error
     throw new ApiError(

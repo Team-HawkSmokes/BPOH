@@ -8,7 +8,7 @@ import { Field } from '@/components/ui/Field'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { useApi } from '@/lib/use-api'
-import { formatDate } from '@/lib/format'
+import { formatDate } from '@/lib/date-format'
 
 type Entry = {
   id: string

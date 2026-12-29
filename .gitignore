@@ -27,11 +27,10 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
-# Playwright output
+# Playwright output (can contain account details)
 playwright-report/
 test-results/
 blob-report/
 playwright/.cache/
 e2e/.auth/
 .vercel
-

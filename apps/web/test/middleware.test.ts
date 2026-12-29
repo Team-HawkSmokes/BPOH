@@ -6,6 +6,10 @@ import { clientIp, forwardedHeaders, isHttps, trustProxyHeaders } from '../lib/f
 
 const session = { accessToken: 'new-access', refreshToken: 'new-refresh', expiresAt: Math.floor(Date.now() / 1000) + 3600 }
 
+/** An access token as middleware reads it: only `exp` matters, the API checks the signature. */
+const accessToken = (expiresInSeconds: number) =>
+  `header.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + expiresInSeconds }))}.signature`
+
 function requestTo(path: string, cookies: Record<string, string>, headers: Record<string, string> = {}) {
   const cookie = Object.entries(cookies)
     .map(([k, v]) => `${k}=${v}`)
@@ -63,6 +67,42 @@ describe('middleware session refresh', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('refreshes exactly once for two concurrent requests with an expired access cookie, and signs both in', async () => {
+    // Refresh tokens are single use: like the real API, accept each one only once.
+    const used = new Set<string>()
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const { refreshToken } = JSON.parse(String(init.body)) as { refreshToken: string }
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      if (used.has(refreshToken)) return new Response('{}', { status: 401 })
+      used.add(refreshToken)
+      return new Response(JSON.stringify({ session }), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const cookies = { rb_access: accessToken(-60), rb_refresh: 'single-use' }
+    const responses = await Promise.all(['/candidate/dashboard', '/candidate/applications?_rsc=1'].map((p) => middleware(requestTo(p, cookies))))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    for (const res of responses) {
+      expect(res.headers.get('location')).toBeNull()
+      expect(forwardedCookie(res)).toContain('rb_access=new-access')
+      expect(forwardedCookie(res)).toContain('rb_refresh=new-refresh')
+      expect(res.cookies.get('rb_access')?.value).toBe('new-access')
+      expect(res.cookies.get('rb_refresh')?.value).toBe('new-refresh')
+    }
+  })
+
+  it.each([429, 503])('keeps the session when the refresh is temporarily refused with %s', async (status) => {
+    stubApi(status, {})
+    const res = await middleware(requestTo('/candidate/dashboard', { rb_refresh: `busy-${status}` }))
+    expect(res.headers.get('location')).toBeNull()
+    expect(res.cookies.get('rb_refresh')).toBeUndefined()
+  })
+
+  it('tells server components which URL they render, ignoring a client-supplied value', async () => {
+    const res = await middleware(requestTo('/candidate/profile?step=2', { rb_access: accessToken(3600) }, { 'x-bpoh-return-to': '/evil' }))
+    expect(res.headers.get('x-middleware-request-x-bpoh-return-to')).toBe('/candidate/profile?step=2')
+  })
+
   it('marks refreshed cookies Secure behind https', async () => {
     stubApi(200, { session })
     const res = await middleware(requestTo('/jobs', { rb_refresh: 'old' }, { 'x-forwarded-proto': 'https' }))
@@ -70,9 +110,9 @@ describe('middleware session refresh', () => {
     expect(res.cookies.get('rb_refresh')?.secure).toBe(true)
   })
 
-  it('does not call the API while the access cookie is present', async () => {
+  it('does not call the API while the access token is still valid', async () => {
     const fetchMock = stubApi(200, { session })
-    const res = await middleware(requestTo('/jobs', { rb_access: 'a', rb_refresh: 'r' }))
+    const res = await middleware(requestTo('/jobs', { rb_access: accessToken(3600), rb_refresh: 'r' }))
     expect(fetchMock).not.toHaveBeenCalled()
     expect(res.cookies.get('rb_access')).toBeUndefined()
   })

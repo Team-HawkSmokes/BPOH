@@ -9,7 +9,7 @@ import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { useApi } from '@/lib/use-api'
-import { formatDate } from '@/lib/format'
+import { formatDate } from '@/lib/date-format'
 
 type Conversation = {
   id: string

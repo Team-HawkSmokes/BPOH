@@ -131,13 +131,14 @@ export function createApp(config: Config, logger: Logger, options: CreateAppOpti
   v1.use(csrfRouter(registry, { secret: config.cookieSecret }))
   // Every state-changing request below this line that is authenticated by cookie needs a CSRF token.
   v1.use(csrfProtection(config.cookieSecret))
-  // Credential endpoints are limited per client IP. Routes that only act on the caller's existing
-  // session are exempt (they still require it): GET /auth/me runs on every page render, and signing
+  // Credential endpoints are limited per client IP (10/min). Routes that only act on the caller's
+  // existing session get their own, higher limit: GET /auth/me runs on every page render, and signing
   // out must work even when others behind the same address have used up the sign-in budget.
   const authLimiter = createRateLimiter({ ...rateLimitPresets.auth, limit: options.authRateLimit ?? rateLimitPresets.auth.limit })
+  const sessionLimiter = createRateLimiter(rateLimitPresets.session)
   const sessionOnly = (req: Request) =>
     (req.method === 'GET' && req.path === '/me') || (req.method === 'POST' && (req.path === '/logout' || req.path === '/logout-all'))
-  v1.use('/auth', (req, res, next) => (sessionOnly(req) ? next() : authLimiter(req, res, next)))
+  v1.use('/auth', (req, res, next) => (sessionOnly(req) ? sessionLimiter : authLimiter)(req, res, next))
   v1.use('/auth', authRouter(registry, auth, options.authRoutes, { cookieSecret: config.cookieSecret, webUrl: config.webUrl }))
 
   if (options.features) {

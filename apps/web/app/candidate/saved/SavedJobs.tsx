@@ -13,7 +13,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { toJobCard } from '@/lib/job-view'
 import { useApi } from '@/lib/use-api'
-import { formatDate } from '@/lib/format'
+import { formatDate } from '@/lib/date-format'
 
 type SavedSearch = {
   id: string

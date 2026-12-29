@@ -1,10 +1,14 @@
 import type { Metadata } from 'next'
 import { AuthShell } from '@/components/auth/AuthShell'
 import { RegisterForm } from './RegisterForm'
+import { getMe } from '@/lib/server-api'
+import { redirect } from 'next/navigation'
 
 export const metadata: Metadata = { title: 'Create an account' }
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const me = await getMe()
+  if (me) redirect(me.homePath)
   return (
     <AuthShell
       title="Create your account"

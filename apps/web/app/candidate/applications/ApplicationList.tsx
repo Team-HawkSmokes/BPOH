@@ -10,7 +10,7 @@ import { SkeletonCard } from '@/components/ui/Skeleton'
 import { StatusChip } from '@/components/ui/StatusChip'
 import { Tabs } from '@/components/ui/Tabs'
 import { useApi } from '@/lib/use-api'
-import { formatDate } from '@/lib/format'
+import { formatDate } from '@/lib/date-format'
 
 type Application = {
   id: string

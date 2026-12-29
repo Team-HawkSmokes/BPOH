@@ -12,6 +12,9 @@ import { defineConfig, devices } from '@playwright/test'
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000'
 
+/** Set PLAYWRIGHT_CHROMIUM_CHANNEL (e.g. `chrome`) to use an installed browser instead of the bundled Chromium. */
+const channel = process.env.PLAYWRIGHT_CHROMIUM_CHANNEL || undefined
+
 /** A documentation-range (RFC 5737) client address, standing in for the proxy's X-Real-IP. */
 const clientAddress = (n: number) => ({ 'x-real-ip': `198.51.100.${n}` })
 
@@ -33,8 +36,8 @@ export default defineConfig({
     // Signs each seeded role in once; the other projects reuse the saved sessions (e2e/.auth).
     // Each project presents its own client address (see TRUST_PROXY_HEADERS below), so the API's
     // 10/min/IP sign-in limit applies per project rather than to the whole run.
-    { name: 'setup', testMatch: /auth.setup.ts/, use: { ...devices['Desktop Chrome'], extraHTTPHeaders: clientAddress(1) } },
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], extraHTTPHeaders: clientAddress(2) }, dependencies: ['setup'] },
+    { name: 'setup', testMatch: /auth.setup.ts/, use: { ...devices['Desktop Chrome'], channel, extraHTTPHeaders: clientAddress(1) } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel, extraHTTPHeaders: clientAddress(2) }, dependencies: ['setup'] },
     { name: 'mobile', use: { ...devices['iPhone 13'], extraHTTPHeaders: clientAddress(3) }, dependencies: ['setup'] },
   ],
   webServer: process.env.E2E_BASE_URL

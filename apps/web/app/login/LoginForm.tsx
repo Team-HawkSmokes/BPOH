@@ -7,6 +7,7 @@ import { api, fieldError, messageOf } from '@/lib/api'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { safeNext } from '@/lib/session'
 
 type LoginResponse = { status: 'ok' | 'mfa_required'; user: { homePath: string } }
 
@@ -30,7 +31,7 @@ export function LoginForm() {
       if (result.status === 'mfa_required') {
         router.replace('/mfa')
       } else {
-        router.replace(next && next.startsWith('/') ? next : result.user.homePath)
+        router.replace(safeNext(next, result.user.homePath))
       }
       router.refresh()
     } catch (err) {

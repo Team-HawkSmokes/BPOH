@@ -6,7 +6,7 @@ export function createDbPool(config: Config) {
   return new pg.Pool({
     connectionString: config.databaseUrl,
     max: 10,
-    connectionTimeoutMillis: 2_000,
+    connectionTimeoutMillis: config.databaseConnectTimeoutMs,
     idleTimeoutMillis: 30_000,
   })
 }
