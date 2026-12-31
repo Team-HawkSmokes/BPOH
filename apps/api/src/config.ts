@@ -33,6 +33,8 @@ const envSchema = z.object({
   WEB_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
   /** Transactional email provider. `smtp` locally (the Supabase stack's Mailpit). `none` = email off (nothing sent, SMTP settings kept). */
   EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'none']).default('smtp'),
+  /** `false` lets people sign in without the emailed link. Addresses are then unproven: test/demo use only. */
+  REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('true'),
   EMAIL_FROM: z.string().min(3).default('RemoteBPO Hub <no-reply@remotebpo.test>'),
   SMTP_HOST: z.string().min(1).default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().positive().default(54325),
@@ -72,6 +74,7 @@ export type Config = {
   cookieSecret: string
   webUrl: string
   email: EmailConfig
+  requireEmailVerification: boolean
   /** Cookies get the Secure flag outside local development and tests. */
   cookieSecure: boolean
 }
@@ -118,6 +121,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
               ...(e.SMTP_USER ? { user: e.SMTP_USER, pass: e.SMTP_PASS ?? '' } : {}),
             },
     },
+    requireEmailVerification: e.REQUIRE_EMAIL_VERIFICATION === 'true',
     cookieSecure: e.NODE_ENV === 'production',
   }
 }

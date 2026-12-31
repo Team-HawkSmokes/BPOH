@@ -139,7 +139,11 @@ export function createApp(config: Config, logger: Logger, options: CreateAppOpti
   const sessionOnly = (req: Request) =>
     (req.method === 'GET' && req.path === '/me') || (req.method === 'POST' && (req.path === '/logout' || req.path === '/logout-all'))
   v1.use('/auth', (req, res, next) => (sessionOnly(req) ? sessionLimiter : authLimiter)(req, res, next))
-  v1.use('/auth', authRouter(registry, auth, options.authRoutes, { cookieSecret: config.cookieSecret, webUrl: config.webUrl }))
+  v1.use('/auth', authRouter(registry, auth, options.authRoutes, {
+    cookieSecret: config.cookieSecret,
+    webUrl: config.webUrl,
+    requireEmailVerification: config.requireEmailVerification,
+  }))
 
   if (options.features) {
     const features = options.features

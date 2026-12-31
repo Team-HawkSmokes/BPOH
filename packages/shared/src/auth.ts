@@ -183,6 +183,10 @@ export type SessionResponse = z.infer<typeof sessionResponseSchema>
 export const acceptedResponseSchema = z.object({ message: z.string() })
 export type AcceptedResponse = z.infer<typeof acceptedResponseSchema>
 
+/** `verificationRequired` reflects the server setting only, never whether the account exists. */
+export const registerResponseSchema = acceptedResponseSchema.extend({ verificationRequired: z.boolean() })
+export type RegisterResponse = z.infer<typeof registerResponseSchema>
+
 export const mfaSetupResponseSchema = z.object({
   factorId: z.uuid(),
   /** Base32 secret for manual entry. */

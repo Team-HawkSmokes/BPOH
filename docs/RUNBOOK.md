@@ -22,6 +22,7 @@ The API must be reachable from the web server (SSR and proxy). It does **not** n
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | API + worker | Service role is server-only. Rotate it if it ever appears in a log or bundle |
 | `COOKIE_SECRET` | API + web | 32+ random characters, identical on both. Rotating it invalidates CSRF tokens and signed cookies |
 | `RESEND_API_KEY` or `SMTP_*` | API + worker | Set `EMAIL_PROVIDER` accordingly |
+| `REQUIRE_EMAIL_VERIFICATION` | API | Default `true`. `false` skips the emailed link, so addresses are unproven: test/demo only |
 | `CORS_ORIGIN` | API | Comma-separated web origins. Must include the exact production origin (scheme + host) |
 | `WEB_URL` | API | Used in email links |
 | `API_URL` | Web | Private API base URL; the browser never sees it |

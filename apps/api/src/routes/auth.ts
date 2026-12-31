@@ -13,6 +13,7 @@ import {
   REFRESH_TOKEN_COOKIE,
   refreshRequestSchema,
   registerRequestSchema,
+  registerResponseSchema,
   resetPasswordRequestSchema,
   sessionResponseSchema,
   verifyEmailRequestSchema,
@@ -41,7 +42,7 @@ export type AuthRouteDeps = {
   sleep?: (ms: number) => Promise<void>
 }
 
-type Options = { cookieSecret: string; webUrl: string }
+type Options = { cookieSecret: string; webUrl: string; requireEmailVerification: boolean }
 
 /**
  * Responses that must not reveal whether an account exists (register, resend, forgot-password)
@@ -51,6 +52,7 @@ export const ACCOUNT_NEUTRAL_FLOOR_MS = 600
 
 const MESSAGES = {
   registered: 'Check your inbox: we sent a link to confirm your email address.',
+  registeredNoVerification: 'You can sign in now with your email and password.',
   resent: 'If that account still needs to be verified, we sent a new confirmation link.',
   forgot: 'If an account exists for that email, we sent a link to reset the password.',
   verified: 'Your email address is confirmed. You can sign in now.',
@@ -132,6 +134,23 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
     return { account, level: levelOf(session.accessToken) }
   }
 
+  /**
+   * Password sign-in. With REQUIRE_EMAIL_VERIFICATION=false an unconfirmed address is confirmed here:
+   * GoTrue answers `email_not_confirmed` only after the password was correct.
+   */
+  async function signIn(email: string, password: string): Promise<GoTrueSession> {
+    try {
+      return await deps.gotrue.passwordGrant(email, password)
+    } catch (err) {
+      const unconfirmed = err instanceof GoTrueError && err.errorCode === 'email_not_confirmed'
+      if (opts.requireEmailVerification || !unconfirmed) throw err
+      const account = await deps.accounts.findByEmail(email)
+      if (!account || account.status !== 'active') throw err
+      await deps.gotrue.adminUpdateUser(account.id, { email_confirm: true })
+      return deps.gotrue.passwordGrant(email, password)
+    }
+  }
+
   // Register ------------------------------------------------------------------------------------
 
   route(
@@ -144,7 +163,7 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
       tags: ['Auth'],
       rateLimited: true,
       request: { body: registerRequestSchema },
-      responses: { 202: { description: 'Confirmation email on its way', schema: acceptedResponseSchema } },
+      responses: { 202: { description: 'Accepted. `verificationRequired` says whether the emailed link is needed before signing in', schema: registerResponseSchema } },
     },
     async (req, res) => {
       const body = validated(req, 'body', registerRequestSchema)
@@ -155,6 +174,7 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
           // must resume verification without changing the existing password, identity or role.
           if (!existing.emailVerified && existing.status === 'active') {
             await deps.accounts.recordPrivacyConsent(existing.id)
+            if (!opts.requireEmailVerification) return
             const token = await deps.emailTokens.issue(existing.id, 'verify_email', { cooldownMs: RESEND_COOLDOWN_MS })
             if (token) {
               sendInBackground(deps.mailer, req.log, existing.email,
@@ -186,13 +206,17 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
           throw err
         }
         await deps.accounts.recordPrivacyConsent(userId)
+        if (!opts.requireEmailVerification) return // confirmed at first sign-in
         const token = await deps.emailTokens.issue(userId, 'verify_email')
         if (token) {
           const email = verifyEmailTemplate({ fullName: body.fullName, url: link('/verify-email', token) })
           sendInBackground(deps.mailer, req.log, body.email, email)
         }
       })
-      res.status(202).json({ message: MESSAGES.registered })
+      res.status(202).json({
+        message: opts.requireEmailVerification ? MESSAGES.registered : MESSAGES.registeredNoVerification,
+        verificationRequired: opts.requireEmailVerification,
+      })
     },
   )
 
@@ -236,7 +260,7 @@ export function authRouter(registry: OpenApiRegistry, auth: AuthMiddleware, deps
 
       let session: GoTrueSession
       try {
-        session = await deps.gotrue.passwordGrant(email, password)
+        session = await signIn(email, password)
       } catch (err) {
         if (!(err instanceof GoTrueError)) throw err
         // Correct password, unconfirmed address: only the password holder learns the account exists.

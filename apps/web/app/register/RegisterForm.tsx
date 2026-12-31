@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Check, Circle, BriefcaseBusiness, UserRound } from 'lucide-react'
 import { api, fieldError, messageOf } from '@/lib/api'
-import { passwordChecks, passwordCheckLabels, PASSWORD_MAX_LENGTH, type PasswordCheck } from '@remotebpo/shared'
+import { passwordChecks, passwordCheckLabels, PASSWORD_MAX_LENGTH, type PasswordCheck, type RegisterResponse } from '@remotebpo/shared'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
@@ -20,7 +20,7 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<RegisterResponse | null>(null)
   const checks = useMemo(() => passwordChecks(password), [password])
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -33,11 +33,11 @@ export function RegisterForm() {
     setError(null)
     setFieldErrors({})
     try {
-      const result = await api<{ message: string }>('auth/register', {
+      const result = await api<RegisterResponse>('auth/register', {
         method: 'POST',
         body: { fullName, email, password, role, privacyConsent: true },
       })
-      setDone(result.message)
+      setDone(result)
     } catch (err) {
       setError(messageOf(err))
       setFieldErrors({
@@ -52,10 +52,16 @@ export function RegisterForm() {
   if (done) {
     return (
       <div className="stack">
-        <Alert tone="success" title="Check your inbox" description={done} />
-        <p className="small-text">
-          The link expires in 24 hours. If it does not arrive, check spam or <Link href="/verify-email">resend it</Link>.
-        </p>
+        <Alert
+          tone="success"
+          title={done.verificationRequired === false ? 'Registration complete' : 'Check your inbox'}
+          description={done.message}
+        />
+        {done.verificationRequired !== false && (
+          <p className="small-text">
+            The link expires in 24 hours. If it does not arrive, check spam or <Link href="/verify-email">resend it</Link>.
+          </p>
+        )}
         <Button href="/login" wide>
           Go to sign in
         </Button>
