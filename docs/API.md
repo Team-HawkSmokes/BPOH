@@ -82,7 +82,7 @@ Accounts live in Supabase Auth. The API is the only way in: public GoTrue signup
 
 **Lockout and enumeration.** Every login attempt is stored in `login_attempts` (email as an HMAC, plus the IP). After 5 failures for an email (since its last success) or from an IP within 15 minutes, login answers 429 `too_many_attempts` with `Retry-After` until 15 minutes after the 5th failure. Supabase Auth is not called while locked. Failed attempts wait 250 ms, 500 ms, 1 s, 2 s, then 4 s before the response. Unknown emails and wrong passwords get the same 401 body and the same delay and lock treatment. `register`, `forgot-password` and `verify-email/resend` answer identically for known and unknown addresses, no sooner than 600 ms after the request, and send email in the background.
 
-**Emails.** Sent by the API (`EMAIL_PROVIDER=smtp|resend`). Locally they arrive in Mailpit (http://127.0.0.1:54324). Links point to `WEB_URL` (`/verify-email?token=…`, `/reset-password?token=…`).
+**Emails.** Sent by the API (`EMAIL_PROVIDER=smtp|resend|none`). Locally they arrive in Mailpit (http://127.0.0.1:54324). Links point to `WEB_URL` (`/verify-email?token=…`, `/reset-password?token=…`). With `REQUIRE_EMAIL_VERIFICATION=false` (test/demo only) no confirmation link is needed: the address is confirmed at the first sign-in with the correct password.
 
 ## CSRF
 
