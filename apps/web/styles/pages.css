@@ -1452,3 +1452,22 @@
 @media (max-width: 900px) {
   .offline-banner { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); border-radius: 12px; }
 }
+
+/* Keep icons on the same line as their text (Tailwind's reset makes svg a block). */
+.company-facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legal ul {
+  list-style: disc;
+}
+.legal li:has(> svg) {
+  list-style: none;
+}
+.legal li > svg,
+.legal p > svg {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 6px;
+}
