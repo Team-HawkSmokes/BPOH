@@ -32,8 +32,8 @@ export const accountStatusLabels: Record<AccountStatus, string> = {
 }
 
 export const processTypeLabels: Record<ProcessType, string> = {
-  voice: 'Voice',
-  non_voice: 'Non-Voice',
+  voice: 'Voice Process',
+  non_voice: 'Non-Voice Process',
   tech_support: 'Technical Support',
   data_entry: 'Data Entry',
   content_moderation: 'Content Moderation',
