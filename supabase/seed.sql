@@ -149,19 +149,19 @@ insert into public.companies (
 values
   ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-a000-000000000011', 'Cloudstaff Pro', 'cloudstaff-pro',
    'Global customer experience partner running fully remote support teams for SaaS and e-commerce brands across the US, UK and Australia.',
-   'https://cloudstaffpro.example', array['Customer support', 'Customer experience'], '500–1,000 employees', 'PH',
+   'https://cloudstaffpro.example', array['Customer support', 'Customer experience'], '501-1000', 'PH',
    'verified', now() - interval '60 days', now() - interval '90 days'),
   ('00000000-0000-4000-b000-000000000002', '00000000-0000-4000-a000-000000000012', 'NexaCare Solutions', 'nexacare-solutions',
    'Healthcare operations specialist handling claims, billing and patient scheduling for US clinics with HIPAA-trained remote teams.',
-   'https://nexacare.example', array['Healthcare operations', 'Finance & accounting'], '200–500 employees', 'US',
+   'https://nexacare.example', array['Healthcare operations', 'Finance & accounting'], '201-500', 'US',
    'verified', now() - interval '45 days', now() - interval '80 days'),
   ('00000000-0000-4000-b000-000000000003', '00000000-0000-4000-a000-000000000013', 'Vertex Global', 'vertex-global',
    'Technical support and trust & safety outsourcing for software companies, with follow-the-sun remote teams.',
-   'https://vertexglobal.example', array['Technical support', 'Trust & safety'], '1,000–5,000 employees', 'GB',
+   'https://vertexglobal.example', array['Technical support', 'Trust & safety'], '1000+', 'GB',
    'verified', now() - interval '30 days', now() - interval '70 days'),
   ('00000000-0000-4000-b000-000000000004', '00000000-0000-4000-a000-000000000014', 'Brightline Outsourcing', 'brightline-outsourcing',
    'Start-up BPO offering virtual assistants and survey calling for small businesses.',
-   'https://brightline-outsourcing.example', array['Virtual assistance'], '10–50 employees', 'ZA',
+   'https://brightline-outsourcing.example', array['Virtual assistance'], '11-50', 'ZA',
    'pending', null, now() - interval '3 days')
 on conflict (id) do nothing;
 
